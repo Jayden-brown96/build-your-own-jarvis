@@ -10,6 +10,7 @@ This isn't an app to install. It's a set of instructions for **Claude Code**, wh
 
 - A Mac with an Apple chip (M1 or later) and about 5 GB free
 - A paid Claude plan that includes [Claude Code](https://claude.com/claude-code)
+- For texting, a Mac signed in to Messages. For WhatsApp, its Mac app. Both are optional.
 - Some patience. It's built in stages, and you test each one.
 
 ## How to start
@@ -27,7 +28,8 @@ Claude asks about you first, then shows you a design preview with eight color sc
 ## Good to know
 
 - **Privacy:** your voice is turned into text on your Mac, and recordings aren't kept. The text of what you say, and the notes you give it, go to Claude to be answered. An online voice is optional, and sends the answers to that company.
-- **Safety:** it can't send, change or pay for anything by itself. Actions like changing notes need a click from you.
+- **Email and messages:** it can draft emails, texts and WhatsApp messages. It uses your own accounts and contacts, which you connect on your own Mac. None are in this kit.
+- **Safety:** nothing is sent until you click Send or, if you turn it on, say exactly "send it". WhatsApp only opens with your message typed in, and you press send there. It can't read your texts or pay for anything.
 - **Never paste a password or key into the chat**, and don't put them in its notes.
 - **Early version:** the original works, but this kit is new. Sending email is the least tested part.
 - The ready-made "Hey Jarvis" wake word is licensed for non-commercial use.
