@@ -1,6 +1,6 @@
 # Build your own Jarvis
 
-A voice assistant for your Mac. Say "Hey Jarvis", talk, and a glowing figure in space answers you aloud.
+A voice assistant for your Mac. Say "Jarvis", talk, and a glowing figure in space answers you aloud.
 
 ![Jarvis listening, in gold](images/listening.jpg)
 
@@ -27,7 +27,7 @@ Claude asks about you first, then shows you a design preview with eight color sc
 
 ## Optional: make it your desktop
 
-Once your assistant works, Claude asks if you'd like to turn it into your Mac's desktop. It sits behind your other windows, with your calendar and lists either side and its own file browser. You choose what's on it, and every part can be undone. If you'd rather not, just say no.
+Once your assistant works, Claude asks if you'd like to turn it into your Mac's desktop. It sits behind your other windows, with any of these you choose: a month calendar, a to-do list, lists from your notes, quick links to websites, your most-used files, live market charts and its own file browser. It all slides away while you talk. Every part can be undone. If you'd rather not, just say no.
 
 ![Jarvis as the desktop, with sample lists either side](images/desktop.jpg)
 
@@ -38,6 +38,7 @@ Once your assistant works, Claude asks if you'd like to turn it into your Mac's 
 - **Texts and WhatsApp:** it can write both for you. It uses your own accounts and contacts, which you connect on your own Mac. None are in this kit.
 - **Safety:** deleting, moving and unsubscribing always need a click, and deleted email goes to Deleted Items. Nothing is sent until you click Send or, if you turn it on, say exactly "send it". WhatsApp only opens with your message typed in, and you press send there. It can't read your texts or pay for anything.
 - **Never paste a password or key into the chat**, and don't put them in its notes.
+- **Market prices**, if you choose them, come from TradingView's free widgets. TradingView can see your internet address and which charts you look at. US stocks are about 15 minutes delayed.
 - **Early version:** the original works, but this kit is new. Nobody has built a whole assistant from it yet.
 - The ready-made "Hey Jarvis" wake word is licensed for non-commercial use.
 - This is a personal project. It isn't connected to Marvel, Anthropic or any other company.

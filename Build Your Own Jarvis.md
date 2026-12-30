@@ -1,6 +1,6 @@
 # Build your own Jarvis
 
-A prompt for Claude Code. It builds a personal voice assistant on a Mac: say "Hey Jarvis", talk, and a glowing figure in space answers aloud.
+A prompt for Claude Code. It builds a personal voice assistant on a Mac: say "Jarvis" or "Hey Jarvis", talk, and a glowing figure in space answers aloud.
 
 **For the person, not Claude. How to start:**
 
@@ -150,7 +150,7 @@ Keep each in its own small file, so any one can be swapped later:
 
 | File | Job |
 |---|---|
-| `wake.py` | Spots "Hey Jarvis" (openWakeWord) |
+| `wake.py` | Spots "Jarvis" and "Hey Jarvis" (openWakeWord, then Whisper to be sure). Attached |
 | `ears.py` | Microphone, noticing when they've finished, speech to text (whisper.cpp) |
 | `brain.py` | Sends the text to Claude Code and gets the answer |
 | `mouth.py`, `online_voice.py`, `pronounce.py` | Speaks it |
@@ -159,6 +159,7 @@ Keep each in its own small file, so any one can be swapped later:
 | `jobs.py` | Checks and does jobs |
 | `outlook.py`, `mail_list.py`, `sender.py`, `mail_check.py` | Search email, the numbered list and what's done with it, sending, and the check that only lets approved actions through |
 | `diary.py` | Read the calendar |
+| `todo.py`, `links.py`, `markets.py` | Optional, for the desktop: a to-do list, quick links, market prices |
 | `contacts.py`, `messenger.py` | Find a number, send a text or open WhatsApp |
 | `jarvis.py` | Joins it all together |
 | `personality.md`, `jobs.md`, `panel.md`, `morning.md` | Instructions for the assistant, in plain words the person can edit |
@@ -226,15 +227,24 @@ claude -p --output-format json --model sonnet
 
 ## Stage 2: the wake word
 
-openWakeWord's `hey_jarvis_v0.1.onnx`, `melspectrogram.onnx`, `embedding_model.onnx` and `silero_vad.onnx`, starting at a threshold of 0.5. Its models are licensed for non-commercial use. Try it alone first, with a small script that counts ten tries from across the room, before building on it. On macOS 13, `onnxruntime` had to stay at 1.23.2.
+`wake.py` is attached and finished. It uses openWakeWord's `hey_jarvis_v0.1.onnx`, `melspectrogram.onnx`, `embedding_model.onnx` and `silero_vad.onnx`, kept in `models/wake`. Its models are licensed for non-commercial use. On macOS 13, `onnxruntime` had to stay at 1.23.2.
 
-- On waking: a short chime ("Ping" works; "Glass" gets mistaken for speech), record, answer, then listen 8 more seconds for a reply without the wake word.
-- **Deciding they've finished.** Start turning speech into text after 0.4 seconds of quiet. Stop after 1.0 second if the text sounds finished, or 1.8 if not (no full stop, or it ends on a word like "and", "the" or "um"). If they carry on, throw the early text away. This made replies much quicker.
+**How it hears "Jarvis" alone, and ignores films.** The model was made for "Hey Jarvis", and is only a little suspicious of the bare name. So even a faint match makes `wake.py` turn the last two seconds into text on the Mac, twice, and it wakes if the name is there. The first check gets a spelling hint, which helps from across the room but sometimes makes Whisper imagine the name. The second has no hint, and has to agree. Without that second check, film-like dialogue woke the original more than once a minute. It needs this from you:
+- `to_text(chunks, hint=True)`: returns a future of the text, run on the same single thread as the rest of Whisper. Use `audio_ctx=512`, and `initial_prompt="Jarvis. Hey Jarvis."` with the hint or `""` without. Both settings stick from one call to the next, so set them every time, for normal speech too.
+- `is_playing()`: true while another app plays sound. Then it's stricter. `is_playing` in `optional_desktop/mac.py` does this from the Mac's own list of what's keeping it awake, so copy that function even if they don't want the desktop. A separate TV can't be noticed this way.
+- While something is playing, don't listen for a reply without the name, unless it asked a question.
+- After it wakes, `said_since` holds the sound from the name onwards. Start the recording with it, or the first words after the name are lost. Then remove the name from the text.
+
+Its patterns are for "Jarvis". For another name, change `NAME`, `NEAR` and `NOT_IT`. Try it first with a small script that counts ten tries from across the room and prints what it heard when it wasn't sure. That's how to tune it for their voice. Looser settings mean more accidental wakes, so check those with the TV on as well.
+
+- On waking: a short chime ("Ping" works; "Glass" gets mistaken for speech), record, answer, then listen 8 more seconds for a reply without the wake word. Make it 5 if the answer left nothing to reply to.
+- **Deciding they've finished.** Start turning speech into text after 0.3 seconds of quiet. Stop after 0.7 seconds if the text sounds finished, 1.0 if they've been talking for more than 6 seconds, or 1.5 if it sounds unfinished (no full stop, or it ends on a word like "and", "the" or "um"). If they carry on, throw the early text away. This made replies much quicker.
+- Whisper can look at less than its usual 30 seconds (`audio_ctx`), which is faster, but don't go below 1024 for normal speech: it made words up.
 - Ignore sound far quieter than their voice, which is probably the TV.
-- For replies without the wake word, add a note: if this is clearly not meant for you, reply only `IGNORE`. Then stay silent.
+- For replies without the wake word, add a note: if this is clearly not meant for you, reply only `IGNORE`, and if they're finished, reply only `END`. Then stay silent. If torn, it should choose `IGNORE`, because they can say its name again.
+- **A sleep word.** "Dismissed", "go to sleep", "sleep", "quiet" or "stop talking" ends the conversation with no answer, alone or after anything else. So do goodbyes and a plain "thanks". Handle these in the app, never through Claude: the original once took "Jarvis, sleep" as a request to turn the Mac's screen off.
 - Interrupting: Space or the wake word while it's speaking. Don't listen for the wake word if the answer itself contains it. Drop the microphone's sound for 0.2 seconds after speaking.
-- By voice: "stop", "never mind", "pause listening", "new conversation".
-- Allow for near misses such as "Javis" when removing the wake word from the text.
+- By voice: "stop", "never mind", "pause listening", "new conversation". Once it's a real app (Stage 3), add "restart yourself": say so, leave a small helper that waits for this process to end and runs `open` on the app, then quit. "Restart my Mac" must not count.
 - A lock file, so two copies never answer at once.
 
 **Done when** it wakes 9 times out of 10 from across the room, and rarely by accident with the TV on.
@@ -260,7 +270,7 @@ openWakeWord's `hey_jarvis_v0.1.onnx`, `melspectrogram.onnx`, `embedding_model.o
 
 ```
 {state: "waking|asleep|listening|thinking|speaking|waiting|paused|stopped",
- mic: "off|wake|rec", note: "words beside the microphone light", color: "Ice",
+ mic: "off|wake|rec", note: "words beside the microphone light. Leave it empty while asleep: the orange dot is enough", color: "Ice",
  bands: [32 numbers, 0 to 1] or null,
  lines: [["You" | "Jarvis" | "detail", "text"], ...],        // only the new ones
  card: {id, title, detail, button} or null,
@@ -434,22 +444,29 @@ Say in two or three sentences what it is, then run `python3 preview.py` again an
 
 If no, stop here, tell them they can ask for it any time, and go to "After that". If yes, ask the rest, at most four at a time, with a recommended choice first:
 
-**2. What should be either side of it?** The clock and date, this week's calendar, and up to three lists from their notes. Offer lists that suit their interview, such as key dates, waiting on, next steps, study plan, clients or shopping. Ask which matter most, and whether anything should *not* be on screen where others can see it.
+**2. What should be on it?** They can choose any of these:
+- The clock, a month calendar and what's coming up. Clicking a day shows what's on.
+- A to-do list, and one or two lists from their notes. Offer ones that suit their interview, such as waiting on, next steps, study plan, clients or shopping.
+- Quick links to websites, in categories they name.
+- The files they use most.
+- Market prices or a live chart, from TradingView's free widgets. Ask which markets. US stocks are about 15 minutes delayed.
+
+Ask which matter most, and whether anything should *not* be on screen where others can see it.
 
 **3. How should files work?**
 - Its own file browser: numbered tiles, search, and previews inside the assistant ("open number 3")
 - Finder and the desktop icons as they are now
 
 **4. What about the menu bar and Dock?**
-- Slide away while they're using the assistant, and come back when the mouse touches the edge
-- Always visible
+- Always visible, with everything kept clear of them (the original's owner tried both, and chose this)
+- Hidden until the mouse touches the edge, using the Mac's own settings for each
 
 **5. Should the wallpaper match?** macOS tints the menu bar from the wallpaper, so without this there can be a hard line across the top over other apps. It replaces their wallpaper with a still of the assistant's background, and can be undone.
 
 **6. When should it be running?**
 - Only when they open it
 - Open when they log in
-- Open at login, and reopen by itself if it crashes. Quitting with Q still keeps it closed until they next open the laptop.
+- Open at login, and reopen by itself if it crashes. If they quit it themselves, it stays closed until they open it again.
 
 **7. Should the look change for this?** For example calmer, darker, smaller, moved to one side to leave room, or different colors.
 
@@ -459,14 +476,22 @@ Sum up the choices, including what will change on their Mac and how to undo each
 
 Save a git version first, so they can go back. The files are in `optional_desktop`. Move in only what they chose, and leave the rest there. Stop after each part and let them try it.
 
-**A. The dashboard** (`dashboard.py`). Change `LISTS` to the notes and headings they chose. It needs `diary.py` to have `Diary().week(now, days)`, returning `[(start, all_day, title)]` in order, or None if the calendar can't be read. "Hide the dashboard", "show the dashboard" and the D key turn it off and on. It fades away for panels, cards and the conversation.
+**A. The dashboard** (`dashboard.py`, and `files.py`, which it uses). Change `DATES` and `LISTS` to the notes and headings they chose. It needs `diary.py` to have `Diary().between(start, end)`, returning `[(begins, ends, all_day, title, calendar name)]` with ordinary `datetime`s, without cancelled events, or None if the calendar can't be read. Have it look afresh each time, so changes made on their phone show up. Public holidays are left out.
+- "Hide the dashboard", "show the dashboard" and the D key turn it off and on. It fades away for panels and cards, and slides off the sides while they talk, then comes back 10 seconds after. "Show my dashboard" during a conversation keeps it there: raise `asked` for that.
+- The files bar shows the documents they open most, from the Mac's own Spotlight counts. `KEEP_OFF` leaves out private-looking names. Edit takes files off, and "Keep on bar" on an open file puts one on. The choices are kept in `files_bar.json`.
+- They didn't choose something? Leave out its card, or send null for it (see the table below).
 
-**B. Behind every window** (`mac.py`). Make the window with `frameless=True, easy_drag=False`, then `mac.Desktop(window, lambda: color).start()`. Take out the old full-screen switching, and leave out the page's `full()` call. If they want the menu bar and Dock always visible, remove the `setPresentationOptions_` line and use the screen's `visibleFrame()` in `_fill`.
+**A2. The extras**, if chosen. `todo.py` and `links.py` need these from `jobs.py`: `JobProblem` (an exception whose text is safe to speak), `save(path, text)` (writes a new copy and swaps it in), `LOOKS_SECRET` (a pattern for card numbers, keys and passwords), `safe_address(url)` (https only, a real host, no sign-in details in it) and `open_with_mac(*what)` (runs `open`). They also need `BRAIN_FOLDER` from `brain.py`.
+- **To-do list** (`todo.py`). It's a note, `8 To do.md`, so the assistant knows what's on it. Try `todo.said(text)` before sending anything to Claude: it handles "add milk to my to-do list" and "tick off milk". Those need no approval click, because they're the person's own words and nothing is lost: ticked items stay under Done. Claude itself can still only suggest a change, with a click.
+- **Quick links** (`links.py`). Kept in `9 Links.md`, opened in Chrome. `links.said(words, plain)` takes the words in lower case without punctuation, and `plain`, the function that does that. It handles "open the library" and "add this page to my work links". Filling in from the open page makes macOS ask once if the app may control Chrome. Private windows are never read. If they use another browser, change `CHROME` and `open_link`.
+- **Markets** (`markets.py`). Put their markets in `LIST`. Make one `Markets(get_host, show_chart, open_outside)`, where `get_host` gives the page's own web view, which the prices are laid over. For a big chart, open `markets.panel(symbol)` as a website panel, but lay a `markets.Chart` over it showing `chart_page(symbol)`. By voice: `markets.said` ("show me gold"), `markets.put` ("put Apple on the chart") and `markets.VIEW` ("show me the market list"). **Keep TradingView's logo, and never read the prices or give them to Claude**: their terms don't allow taking the data out. It shows prices only. It doesn't trade, and the assistant doesn't give investment advice.
+
+**B. Behind every window** (`mac.py`). Make the window with `frameless=True, easy_drag=False`, then `mac.Desktop(window, lambda: color).start()`. Take out the old full-screen switching, and leave out the page's `full()` call. The menu bar and Dock stay as they are on the Mac, and `Desktop.room` says how much to keep clear of them. While another app is in use, the first click on the assistant only brings it into use.
 - **It never comes to the front by itself, and never hides, moves or minimizes their apps.** The original tried popping up after a few minutes away and on waking the laptop. Its owner hated it.
 - If it shows something, or needs a click, while other windows cover it, it says so aloud: "It's behind your windows." `mac.covered()` tells you.
 - **"Send it" is refused while a window covers it**, because they can't have checked the draft.
 - Send `behind: true` while they're using another app. The page then draws less often, to save battery.
-- Put its phrases in `jobs.md`, so it can tell people how: "show my files", "go back", "hide the dashboard".
+- Put its phrases in `jobs.md`, so it can tell people how: "show my files", "go back", "hide the dashboard", "add milk to my to-do list", "open the library". **Don't give Claude a job that turns the screen off or sleeps the Mac.**
 
 **C. Its own file browser** (`folders.py`, `files.py`, `viewer.py`), if chosen. macOS asks for permission to each folder the first time.
 - A new panel kind, `files`, made by `folders.panel()`. Handle clicks with `folders.go()`. When `folders.viewed()` gives a file, lay `viewer.Viewer` over the panel, exactly as websites are.
@@ -476,7 +501,7 @@ Save a git version first, so they can go back. The files are in `optional_deskto
 
 **D. Matching wallpaper** (`mac_app/wallpaper.py`), if chosen. It opens the window for about half a minute, with no microphone, and takes a still in each color. It expects `screen.py` to have `PAGE`, `COLORS` and `WindowScreen` with `_color`, `_window`, `_quit`, `state()` and `run(work)`, so adjust one or the other. Undo: `.venv/bin/python mac_app/wallpaper.py off`.
 
-**E. Always running** (`mac_app/start_at_login.sh`, `keep_running.sh`), if chosen. Both expect the app at `~/Applications/Jarvis.app`, so change that if it has another name. When they quit on purpose, have the app create the file `~/Library/Application Support/Jarvis/quit`, or the helper reopens it. It stops trying after three crashes in ten minutes. For opening at login only, set `KeepAlive` to false and run the app directly. Run it with `zsh mac_app/start_at_login.sh`. Undo: `zsh mac_app/start_at_login.sh off`.
+**E. Always running** (`mac_app/start_at_login.sh`, `keep_running.sh`), if chosen. Both expect the app at `~/Applications/Jarvis.app`, so change that if it has another name. **Quitting has to stick, however they do it**, until they open it again themselves. Call `mac.when_quitting(do)` before the window starts, because Quit in the menu or Dock ends the app at once and skips any code after the window closes. `do(ending)` should create `~/Library/Application Support/Jarvis/quit`, or `ending` in the same folder if the Mac is shutting down. Do the same after a normal close, create `crashed` there if the app fails, and remove all three when it opens. When it restarts itself, create none of them. Force Quit is noticed by the helper. It stops trying after three crashes in ten minutes. For opening at login only, set `KeepAlive` to false and run the app directly. Run it with `zsh mac_app/start_at_login.sh`. Undo: `zsh mac_app/start_at_login.sh off`.
 
 **F. Their own desktop files.** Don't touch them unless they ask. If they want them tidied, show exactly what would move where, get a yes, and write an undo script first. If they use the file browser, offer to hide the icons, which changes nothing about the files: `defaults write com.apple.finder CreateDesktop -bool false`, then log out and in. Undo: `defaults delete com.apple.finder CreateDesktop`.
 
@@ -486,8 +511,12 @@ Without these, the page shows no desktop at all, so nothing needs removing if th
 
 | Added to `update` | Meaning |
 |---|---|
-| `cards` | `[{title, rows: [[when, what]], empty}]` from the dashboard. The first two go on the left. `[]` hides it |
-| `files` | `false` removes the "Show my files" button |
+| `cards` | `Dashboard.cards`. `[]` hides the whole dashboard |
+| `todo` | `todo.look()`, or null for no to-do list. The list card goes too, so send `{left: [], done: []}` if they only want lists from their notes |
+| `links` | `links.look()`, or null for none |
+| `market` | `Markets.look()`, or null for none |
+| `files` | `false` removes the files bar |
+| `asked` | A number. Raise it to bring the dashboard back while talking |
 | `room` | `[top, bottom]` in points to keep clear, such as the camera. From `Desktop.room` |
 | `behind` | true while another app is in use |
 | `turn`, on a `files` panel | From the panel. It changes whenever what's shown does |
@@ -496,8 +525,15 @@ Without these, the page shows no desktop at all, so nothing needs removing if th
 |---|---|
 | `dashboard()`, `files()` | Show or hide the dashboard, open the desktop files |
 | `look_in(id)` | `folders.look(panel)` |
+| `todo(what, how)` | `how` is add, done, undo or remove: `todo.add` or `todo.change`. Return true if it worked |
+| `quick_link(what, group, name, url)` | `what` is open, add, remove or page. For page, return `links.chrome_page()`. For add, return true if `links.add` gave `""` |
+| `market(view, symbol, color)` | `Markets.tint(color)`, then `Markets.choose(view or None, symbol or None)` unless both are empty. Return true if it worked |
+| `markets(box)`, `enlarge_market()` | `Markets.place(box)`, and open the big chart |
+| `used_file(n, name)`, `off_bar(n, name)`, `keep_file(id)` | `Dashboard.file(n, name)` gives the path. Open it, `take_off` it, or for the open file, `keep` it. Add `on_bar` to what `look_in` returns |
 | `browse(id, turn, what, value)` | `folders.go(...)`. Ignore it if `turn` is old |
 | `picture(id, turn, number)` | `folders.picture(path)` for one tile |
+
+Every call in `window.html` must exist exactly once in your class. Python keeps only the last of two methods with the same name, without saying so: the original broke every link in its panels that way.
 
 **Done when** they've used it with their normal apps for a day, windows open in front of it as they should, and they know how to undo it. Save a new git version.
 
@@ -535,6 +571,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #mic{font-weight:500;display:flex;align-items:center;gap:8px;font-size:13px;min-height:28px;color:#9fb2bc}
 #mic::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;border:2px solid #7d909a}
 #mic.wake{color:#ffc36b}
+#now:has(#mic.wake:empty){flex-direction:row;align-items:center;gap:10px}#mic.wake:empty{min-height:0}
 #mic.wake::before{background:#ffb03b;border-color:#ffb03b}
 #mic.rec{color:#fff;background:#a3201b;border:1px solid #ff6a62;border-radius:14px;padding:0 13px;font-weight:600}
 #mic.rec::before{background:#fff;border-color:#fff}
@@ -565,23 +602,88 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .top>*{transition:opacity .6s}
 .still .top>*{opacity:.6}
 .still .top>.live{opacity:1}
-/* the dashboard: lists either side of him, which step back for a panel, the conversation or a job */
-.dash{position:fixed;top:calc(84px + var(--t,0px));bottom:calc(28px + var(--b,0px));width:min(330px,24vw);display:flex;flex-direction:column;gap:16px;justify-content:center;transition:opacity .4s;overflow:hidden}
-#left{left:28px}#right{right:28px}
-.dash[hidden],.nodash .dash{display:none}
-.showing .dash,.reading .dash,.asking .dash{opacity:0;pointer-events:none}
-@media(max-width:1099px){.dash{display:none}}
-.dash section{background:rgba(9,13,26,.46);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);border:1px solid rgba(185,200,240,.18);border-radius:16px;padding:15px 18px 16px}
-.dash h2{font-size:14px;font-weight:600;color:var(--c);margin-bottom:9px}
-.dash p{font-size:15px;line-height:1.38;color:#e6eef2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.dash p+p{margin-top:10px}
-.dash p span{display:block;font-size:13px;color:#a9bac4}
-#big{padding:0 4px 2px}
-#big b{display:block;font-size:64px;line-height:1;font-weight:300;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-#big span{display:block;margin-top:8px;font-size:18px;color:#b9c8d0}
-#files{align-self:flex-start}
+/* the dashboard: cards either side of him and his files underneath. They step back for a panel, the
+   conversation or a job, and slide away while you talk to him (see aside() below) */
+.dash{position:fixed;top:calc(52px + var(--t,0px));bottom:calc(16px + var(--b,0px));width:min(348px,24vw);display:flex;flex-direction:column;gap:12px;transition:opacity .4s,transform .6s var(--ease)}
+#left{left:24px}#right{right:24px}
+#foot{position:fixed;z-index:1;left:50%;bottom:calc(16px + var(--b,0px));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 2*min(348px,24vw) - 88px);display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .4s,transform .6s var(--ease)}
+#low,#links{max-width:100%;border-radius:15px}#low{display:flex;gap:4px;padding:5px}
+#links{padding:7px 8px 8px}#links .switch{justify-content:center;background:none;padding:0;flex-wrap:wrap}#links .switch .more{color:var(--c)}#links .switch button[aria-pressed=true]{background:rgba(185,200,240,.18);color:#fff}
+#links .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:7px}#links .chips:empty{display:none}
+#links .chips button{padding:7px 12px;background:rgba(185,200,240,.1);max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#links .chips button:hover{background:rgba(185,200,240,.22)}
+#links form{display:grid;grid-template-columns:1fr 1.5fr .8fr auto;gap:6px;margin-top:9px;width:min(640px,100%)}#links form[hidden]{display:none}
+#links input{min-width:0;height:32px;padding:0 10px;border:1px solid rgba(185,200,240,.16);border-radius:9px;background:rgba(185,200,240,.07);-webkit-appearance:none;appearance:none}#links input::placeholder{color:#8a9ca7}
+#links form button{height:32px;padding:0 13px;background:rgba(185,200,240,.14)}#links form button:hover{background:rgba(185,200,240,.25)}#links .grab{grid-column:1/-1}
+.nodash .dash,.nodash #foot{display:none}
+.dash section[hidden],#foot nav[hidden]{display:none!important}
+.showing .dash,.reading .dash,.asking .dash,.showing #foot,.reading #foot,.asking #foot{opacity:0;pointer-events:none}
+.talking .dash,.talking #foot{opacity:0;visibility:hidden;pointer-events:none;transform:translateX(calc(100% + 40px));transition:opacity .45s,transform .6s var(--ease),visibility 0s .6s}
+.talking #left{transform:translateX(calc(-100% - 40px))}
+.talking #foot{transform:translate(-50%,calc(100% + 40px))}
+@media(prefers-reduced-motion:reduce){.talking .dash{transform:none!important}.talking #foot{transform:translateX(-50%)!important}}
+@media(max-width:1099px){.dash,#foot{display:none}}
+@media(min-width:1100px){body:not(.nodash):not(.talking):not(.showing):not(.reading):not(.asking) #under{padding-bottom:calc(172px + var(--b,0px))}}
+.dash section,#low,#links{background:rgba(8,11,22,.66);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(185,200,240,.15);box-shadow:0 10px 34px rgba(0,0,0,.28)}
+.dash section{flex:none;border-radius:18px;padding:14px 16px;overflow:hidden}
+.dash h2{font-size:13px;font-weight:600;color:var(--c);margin-bottom:8px}
+.dash button,.dash input,.dash select,#foot button,#foot input{font:500 13.5px "Avenir Next",Avenir,sans-serif;color:#e6eef2}
+.dash button,#foot button{min-height:0;background:none;border:0;border-radius:9px;cursor:pointer}
+.dash :focus-visible,#foot :focus-visible{outline:2px solid var(--c);outline-offset:1px}
+.dash .row{padding:7px 0}.dash .row+.row{border-top:1px solid rgba(185,200,240,.09)}
+.dash .row b{font-size:15px;font-weight:600;line-height:1.32;color:#f1f6f8;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.dash .row span{display:block;margin-top:1px;font-size:13px;color:#a9bac4}
+.dash .row b:first-child:last-child{font-weight:500}
+#left .coming,#left .day{flex:0 1 auto;min-height:104px;display:flex;flex-direction:column}
+.coming .lines,.day .lines{min-height:0;overflow-y:auto;margin:0 -16px -6px;padding:0 16px}.coming .lines::-webkit-scrollbar,.day .lines::-webkit-scrollbar{width:0}
+.coming .row{display:flex;align-items:center;gap:13px}
+.date{flex:none;width:50px;padding:5px 0 6px;border-radius:10px;background:rgba(185,200,240,.1);text-align:center}
+.date b{display:block!important;font-size:19px!important;font-weight:600;line-height:1.1!important;white-space:nowrap;font-variant-numeric:tabular-nums}
+.date span{margin:0!important;font-size:11.5px!important;font-weight:600;letter-spacing:.04em;color:var(--c)!important}
+.soon .date{background:var(--c)}.soon .date b,.soon .date span{color:#0a0d18!important}
+.day header{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.day header button{color:#a9bac4;padding:2px 7px;margin-right:-7px;white-space:nowrap}.day header button:hover{color:#fff;background:rgba(185,200,240,.15)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:14px;font-variant-numeric:tabular-nums;row-gap:1px}
+.cal i{font-style:normal;font-size:12px;color:#93a5b0;padding-bottom:3px}
+.cal button{position:relative;height:28px;padding:0;font-size:14px;line-height:25px;color:#dce6eb}
+.cal button:hover{background:rgba(185,200,240,.13)}.cal .picked{background:rgba(185,200,240,.2);box-shadow:inset 0 0 0 1px var(--c)}
+.cal .off{color:#5f707b}
+.cal .now span{display:inline-block;width:25px;height:25px;border-radius:50%;background:var(--c);color:#0a0d18;font-weight:700}
+.cal .busy::after{content:"";position:absolute;left:50%;bottom:0;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--c)}
+/* a small switch, for the markets view and the tabs */
+.switch{display:flex;gap:2px;padding:3px;border-radius:11px;background:rgba(185,200,240,.08)}
+.switch button{padding:5px 12px;border-radius:8px;color:#a9bac4;white-space:nowrap}
+.switch button:hover{color:#f1f6f8}
+.switch button[aria-pressed=true]{background:rgba(185,200,240,.18);color:#fff}
+.switch small{font-size:12px;opacity:.75;margin-left:4px;font-variant-numeric:tabular-nums}
+#right .market{flex:0 1 446px;min-height:250px;display:flex;flex-direction:column;padding-bottom:8px}
+.market header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.market h2{margin:0}
+.quotes{flex:1;min-height:0;margin:0 -8px}
+.pick{display:flex;gap:7px;margin-bottom:6px}.pick[hidden]{display:none}
+.pick select,.pick input,.tasks input[type=text]{flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid rgba(185,200,240,.16);border-radius:9px;background:rgba(185,200,240,.07);-webkit-appearance:none;appearance:none}
+.pick select{padding-right:28px;background:rgba(185,200,240,.07) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a9bac4' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 11px center}
+.pick button{height:32px;padding:0 12px;background:rgba(185,200,240,.12)}.pick button:hover{background:rgba(185,200,240,.22)}
+.dash input::placeholder{color:#8a9ca7}
+#right .tasks{flex:1 1 200px;min-height:170px;display:flex;flex-direction:column}
+.tasks .switch{margin-bottom:9px}.tasks .switch button{flex:1;padding:6px 4px}
+.tasks .lines{flex:1;min-height:0;overflow-y:auto;margin:0 -6px;padding:0 6px}
+.tasks .lines::-webkit-scrollbar{width:0}
+.tasks form{margin-bottom:6px}.tasks form[hidden]{display:none}.tasks form input{width:100%}
+.job{display:flex;align-items:flex-start;gap:10px;padding:9px 0}.job+.job{border-top:1px solid rgba(185,200,240,.09)}
+.job label{flex:1;min-width:0;display:flex;gap:10px;cursor:pointer;font-size:15px;line-height:1.35;color:#f1f6f8;overflow-wrap:anywhere}
+.job input{flex:none;width:18px;height:18px;margin:1px 0 0;border:1.5px solid #8fa2ae;border-radius:50%;-webkit-appearance:none;appearance:none;cursor:pointer}
+.job input:hover{border-color:var(--c)}
+.job input:checked{border-color:var(--c);background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4.5 9.2l3 3 6-6.4' fill='none' stroke='%230a0d18' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/17px}
+.job.done label{color:#93a5b0;text-decoration:line-through}
+.job button{flex:none;padding:0 7px;font-size:16px!important;line-height:20px;color:#a9bac4!important;opacity:0}.job:hover button,.job button:focus-visible{opacity:1}.job button:hover{background:rgba(185,200,240,.16)}
+.none{padding:10px 0;font-size:14px;line-height:1.45;color:#a9bac4}
+#low button{flex:0 1 auto;min-width:0;padding:8px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#low button:hover{background:rgba(185,200,240,.15)}
+#low .more{flex:none;color:var(--c)}
+#low.editing button:not(.more)::after,.chips.editing button::after{content:"×";margin-left:7px;font-size:15px;color:#ffb3a3}
+#big{flex:none;padding:0 0 4px}
+#big b{display:block;margin-left:-4px;font-size:72px;line-height:1;font-weight:300;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+#big span{display:block;margin-top:4px;font-size:17px;color:#b9c8d0}
 #clock{transition:opacity .4s}
-@media(min-width:1100px){body:not(.nodash):not(.showing):not(.reading):not(.asking) #clock{opacity:0}}
+@media(min-width:1100px){body:not(.nodash):not(.talking):not(.showing):not(.reading):not(.asking) #clock{opacity:0}}
 /* see-through panels that float over him. slots() decides where each one goes */
 .panel{position:fixed;z-index:1;display:flex;flex-direction:column;background:rgba(9,13,26,.56);-webkit-backdrop-filter:blur(9px) saturate(1.25);backdrop-filter:blur(9px) saturate(1.25);border:1px solid rgba(185,200,240,.24);border-radius:16px;box-shadow:0 18px 60px rgba(0,0,0,.4);opacity:0;transform:scale(.95);transition:left .55s var(--ease),top .55s var(--ease),width .55s var(--ease),height .55s var(--ease),transform .4s var(--ease),opacity .28s,border-color .3s;--ease:cubic-bezier(.2,.8,.2,1)}
 .panel.in{opacity:1;transform:none}
@@ -700,10 +802,16 @@ button:focus-visible{outline:2px solid var(--c);outline-offset:2px}
 <body>
 <canvas id="gl" role="img" aria-label="Animated cloud of light that changes shape as Jarvis pauses, sleeps, listens, thinks and speaks"></canvas>
 <div class="top"><div id="now"><span>Jarvis: <span id="state" aria-live="polite">Waking up</span></span><span id="mic" role="status">Microphone off</span></div><span id="clock"></span></div>
-<aside class="dash" id="left" aria-label="Today"><div id="big"><b></b><span></span></div></aside><aside class="dash" id="right" aria-label="Your lists"></aside>
+<aside class="dash" id="left" aria-label="Today"><div id="big"><b></b><span></span></div></aside><aside class="dash" id="right" aria-label="Markets and lists">
+<section class="market"><header><h2>Markets</h2><div class="switch"><button data-view="list">List</button><button data-view="chart">Chart</button></div></header>
+<div class="pick" hidden><select aria-label="Market on the chart"></select><input type="text" maxlength="12" placeholder="Ticker, such as AAPL" aria-label="Ticker" autocomplete="off" spellcheck="false" hidden><button class="larger">Enlarge</button></div><div class="quotes"></div></section>
+<section class="tasks"><div class="switch"></div><form><input type="text" maxlength="200" placeholder="Add something to do" aria-label="Add something to do" autocomplete="off"></form><div class="lines"></div></section>
+</aside><div id="foot"><nav id="links" aria-label="Quick links"><div class="switch"></div><div class="chips"></div>
+<form hidden><button type="button" class="grab">Fill in from the page I have open in Chrome</button><input class="n" type="text" maxlength="40" placeholder="Name" aria-label="Name" autocomplete="off"><input class="u" type="text" maxlength="2000" placeholder="Address, such as tradingview.com" aria-label="Address" autocomplete="off" spellcheck="false"><input class="g" type="text" maxlength="20" placeholder="Category" aria-label="Category" autocomplete="off"><button>Add</button></form></nav>
+<nav id="low" aria-label="Files you use most"></nav></div>
 <div id="log" tabindex="0" aria-label="Conversation"></div>
 <template id="blank"><section class="panel">
-<header><button class="back" aria-label="Back a page">←</button><button class="next" aria-label="Forward a page">→</button><h2></h2><button class="all-files" hidden>All files</button><button class="older" hidden>Undo change</button><button class="outside">Open in my browser</button><button class="grow" hidden>Enlarge</button><button class="close" aria-label="Close this panel">Close</button></header>
+<header><button class="back" aria-label="Back a page">←</button><button class="next" aria-label="Forward a page">→</button><h2></h2><button class="all-files" hidden>All files</button><button class="older" hidden>Undo change</button><button class="keep" hidden>Keep on bar</button><button class="outside">Open in my browser</button><button class="grow" hidden>Enlarge</button><button class="close" aria-label="Close this panel">Close</button></header>
 <div class="words" tabindex="0"></div>
 <div class="draft"><label><span>To</span><input class="to" autocomplete="off" spellcheck="false" placeholder="Add an address"></label><div class="picks" hidden></div><label><span>Subject</span><input class="subject" autocomplete="off"></label><textarea class="body" aria-label="Message"></textarea></div>
 <div class="mails"><div class="bar"><input type="checkbox" class="all" aria-label="Tick them all"><button data-do="reply">Reply</button><button data-do="forward">Forward</button><button data-do="delete">Delete</button><button data-do="archive">Archive</button><button data-do="junk">Move to Junk</button><button data-do="inbox">Move to inbox</button><button data-do="read">Mark as read</button><button data-do="unsubscribe">Unsubscribe</button></div><ol class="rows"></ol></div>
@@ -1044,7 +1152,18 @@ function set(s){
   $('#state').textContent=LABELS[s]||s[0].toUpperCase()+s.slice(1);
   paused=s==='paused'||s==='stopped'; state=NAMES.includes(s)?s:'asleep';
   cv.style.opacity=paused?.35:1;
+  aside(s);
 }
+// the lists slide away while you talk, and come back a little after the conversation ends
+const BACK_AFTER=10000;
+let returning=0, wanted=false, asked=0;   // wanted: you asked for them during this conversation, so they stay
+function aside(s){
+  if(s==='waking') return;
+  clearTimeout(returning);
+  if(['listening','thinking','speaking','waiting'].includes(s)) document.body.classList.toggle('talking',!wanted);
+  else { wanted=false; returning=setTimeout(()=>document.body.classList.remove('talking'),BACK_AFTER); }
+}
+function bringBack(){ wanted=true; document.body.classList.remove('talking'); }
 function add(who,words){
   const log=$('#log'), low=log.scrollHeight-log.scrollTop-log.clientHeight<60, p=document.createElement('p');
   p.className=who.toLowerCase();
@@ -1071,12 +1190,14 @@ async function update(){
   if(busy) return; busy=true;
   try{
     const u=await window.pywebview.api.update(seen,[...panels.keys()],[...panels.values()].filter(p=>!p.hiding).map(p=>p.id));
+    if(u.asked!==asked){ asked=u.asked; bringBack(); }
     if(u.state!==now) set(now=u.state);
     paint(u.color);
-    const m=$('#mic'); if(m.textContent!==u.note) m.textContent=u.note; m.className=u.mic; $('#now').classList.toggle('live',u.mic==='rec');
+    const m=$('#mic'); if(m.textContent!==u.note) m.textContent=u.note; m.className=u.mic; m.title=u.mic==='wake'?'Microphone on, not recording':''; $('#now').classList.toggle('live',u.mic==='rec');
     extBands=u.bands; source=u.bands?'app':'sim';
     behind=!!u.behind; const edge=u.room||[0,0]; if(edge.join()!==room.join()){ room=edge; const s=document.documentElement.style; s.setProperty('--t',room[0]+'px'); s.setProperty('--b',room[1]+'px'); }
-    showDash(u.cards||[],u.files!==false); showCard(u.card); showPanels(u.panels,u.front);
+    showDash(u.cards||[]); $('.tasks').hidden=!u.todo; $('.market').hidden=!u.market; $('#links').hidden=!u.links; $('#low').hidden=u.files===false;
+    if(u.todo) showTodo(u.todo); if(u.links) showLinks(u.links); if(u.market) showMarket(u.market); showCard(u.card); showPanels(u.panels,u.front); if(u.market) placeQuotes();
     for(const [who,words] of u.lines) add(who,words);
     seen+=u.lines.length;
   }finally{ busy=false; }
@@ -1163,7 +1284,7 @@ function make(id,c){
   for(const e of f) e.oninput=()=>{ clearTimeout(p.saving); p.saving=setTimeout(p.save,150); };
   p.close=async()=>{ await p.save(); api().close_panel(id); };
   node.onmousedown=()=>{ if(front!==id) api().bring_forward(id); };
-  p.$('.close').onclick=p.close; p.$('.all-files').onclick=()=>p.go('back');
+  p.$('.close').onclick=p.close; p.$('.keep').onclick=e=>{ if(e.isTrusted) api().keep_file(id); }; p.$('.all-files').onclick=()=>p.go('back');
   p.$('.grow').onclick=()=>{ big=big===id?'':id; arrange(); };
   p.$('.older').onclick=()=>api().older_panel(id);
   for(const [b,what] of [['.back','back'],['.next','forward'],['.outside','outside']]) p.$(b).onclick=e=>{ if(!box) api().site(id,what); else if(e.isTrusted) p.go({back:p.view?'previous':'back',forward:'next',outside:'outside'}[what]); };
@@ -1172,13 +1293,6 @@ function make(id,c){
   // Only a real mouse click sends, and not one meant for something that was there a moment ago
   p.$('.send').onclick=async e=>{ if(!e.isTrusted||!e.detail||performance.now()<ready||card) return; await p.save(); if(panels.get(id)===p) api().send(id); };
   $('#under').before(node); return p;
-}
-function showDash(list,files){   // the optional desktop's lists. None means no dashboard
-  const key=JSON.stringify([list,files]); if(key===cards) return; cards=key;
-  body.classList.toggle('nodash',!list.length);
-  const made=list.map(c=>el('section',el('h2',c.title),...(c.rows.length?c.rows.map(([when,what])=>el('p',...(when?[el('span',when)]:[]),what)):[el('p',c.empty)])));
-  const show=el('button','Show my files'); show.id='files'; show.onclick=e=>{ if(e.isTrusted) api().files(); show.blur(); };
-  $('#left').replaceChildren($('#big'),...made.slice(0,2),...(files?[show]:[])); $('#right').replaceChildren(...made.slice(2));
 }
 // a list of emails. Ticking and clicking a button here counts as approval, so it has to be a real mouse click
 function list(p,emails){
@@ -1216,7 +1330,7 @@ function browser(p){
   const find=p.$('.find'); find.oninput=()=>{ clearTimeout(p.finding); p.finding=setTimeout(()=>p.go('search',find.value),350); };
   p.draw=async()=>{
     const v=await api().look_in(p.id); if(!v) return;
-    const moved=v.turn!==p.turn; p.turn=v.turn; p.view=v.view; if(!moved) return;
+    const moved=v.turn!==p.turn; p.turn=v.turn; p.view=v.view; p.$('.keep').hidden=!v.view; text(p.$('.keep'),v.on_bar?'Take off bar':'Keep on bar'); if(!moved) return;
     text(p.$('h2'),v.view?v.view.name:'Files');
     p.$('.files').hidden=!!v.view; p.$('.site').hidden=!v.view; text(p.$('.site'),'');
     p.$('.back').disabled=false; p.$('.next').disabled=false; p.$('.next').hidden=p.$('.outside').hidden=!v.view;
@@ -1239,6 +1353,112 @@ function browser(p){
     p.$('.tiles').replaceChildren(...(tiles.length?tiles:[none])); p.$('.tiles').scrollTop=0;
   };
 }
+function showDash(list){
+  const key=JSON.stringify(list); if(key===cards) return; cards=key;
+  body.classList.toggle('nodash',!list.length);     // no cards means no dashboard at all
+  tabs.length=1;
+  for(const c of list){
+    if(c.side==='tabs') tabs.push(c);
+    else if(c.side==='bottom') drawBar(c);
+  }
+  drawLeft(); drawTasks();
+}
+// the most-used files. Edit takes them off; "Keep on bar" on an open file puts it on
+let editing=false;
+function drawBar(c){
+  const more=(n,go)=>{ const b=button(n,go); b.className='more'; return b; };
+  $('#low').classList.toggle('editing',editing);
+  $('#low').replaceChildren(...c.names.map((n,i)=>{ const b=button(n,()=>editing?api().off_bar(i,n):api().used_file(i,n)); if(editing) b.title='Take '+n+' off the bar'; return b; }),
+    more('All my files',()=>api().files()),more(editing?'Done':'Edit',()=>{ editing=!editing; drawBar(c); }));
+}
+// quick links, by category. links.py keeps them. Edit deletes them and adds new ones
+let links=[], linksKey='', group='', editLinks=false;
+function showLinks(l){ const key=JSON.stringify(l); if(key!==linksKey){ linksKey=key; links=l; drawLinks(); } }
+function drawLinks(){
+  const now=links.find(l=>l[0]===group)||links[0]; group=now?now[0]:'';
+  const more=button(editLinks?'Done':links.length?'Edit':'Add quick links',()=>{ editLinks=!editLinks; drawLinks(); $('#links .g').value=editLinks?group:''; }); more.className='more';
+  $('#links .switch').replaceChildren(...links.map(l=>{ const b=button(l[0],()=>{ group=l[0]; drawLinks(); if(editLinks) $('#links .g').value=group; }); b.setAttribute('aria-pressed',l===now); return b; }),more);
+  $('#links .chips').classList.toggle('editing',editLinks);
+  $('#links .chips').replaceChildren(...(now?now[1]:[]).map(([n,u])=>{ const b=button(n,()=>api().quick_link(editLinks?'remove':'open',group,n,u)); b.title=editLinks?'Delete '+n:u; return b; }));
+  $('#links form').hidden=!editLinks;
+}
+const field=c=>$('#links .'+c);
+$('#links form').onsubmit=async e=>{ e.preventDefault(); const g=field('g').value.trim()||group;
+  if(await api().quick_link('add',g,field('n').value,field('u').value)){ group=links.find(l=>l[0].toLowerCase()===g.toLowerCase())?.[0]||(g?g[0].toUpperCase()+g.slice(1):''); field('n').value=field('u').value=''; linksKey=''; } };
+$('#links .grab').onclick=async e=>{ if(!e.isTrusted) return; const page=await api().quick_link('page'); if(Array.isArray(page)){ [field('n').value,field('u').value]=page; field('g').focus(); } };
+for(const c of 'nug') field(c).onkeydown=e=>{ if(e.key==='Escape') e.target.blur(); };
+// the calendar, with either what's coming up or the day that was clicked underneath
+let picked='';
+function drawLeft(){
+  const shown=JSON.parse(cards).filter(c=>c.side==='left'), day=shown.find(c=>c.days)?.days.find(d=>d.id===picked), left=[$('#big')];
+  if(!day) picked='';
+  for(let c of shown){
+    if(day&&c.kind==='coming') c={kind:'day',day};
+    const card=el('section',...(c.title?[el('h2',c.title)]:[]),...inCard[c.kind](c)); card.className=c.kind; left.push(card);
+  }
+  $('#left').replaceChildren(...left);
+}
+const row=([what,more])=>{ const r=el('div',el('b',what),...(more?[el('span',more)]:[])); r.className='row'; r.title=what; return r; };
+const named=(name,...inside)=>{ const e=el('div',...inside); e.className=name; return e; };
+const button=(name,go)=>{ const b=el('button',name); b.title=name; b.onclick=e=>{ if(e.isTrusted) go(); b.blur(); }; return b; };
+const inCard={
+  list:c=>c.rows.length?c.rows.map(row):[row([c.empty])],
+  month:c=>[named('cal',...'MTWTFSS'.split('').map(d=>el('i',d)),...c.days.map(d=>{
+    const b=button('',()=>{ picked=picked===d.id?'':d.id; drawLeft(); }); b.append(el('span',String(d.n))); b.className=[d.kind,d.on.length?'busy':'',picked===d.id?'picked':''].join(' ');
+    b.title=d.on.map(o=>o[1]).join(', '); b.setAttribute('aria-label',d.name+(d.on.length?', '+d.on.length+' on':'')); b.setAttribute('aria-pressed',picked===d.id); return b; }))],
+  coming:c=>[named('lines',...(c.rows.length?c.rows.map(r=>{
+    if(!r.day) return row([r.what]);
+    const e=named('row'+(r.soon?' soon':''),named('date',el('b',r.day),el('span',r.month)),el('div',el('b',r.what),el('span',r.when+', '+r.away))); e.title=r.what; return e; }):[row([c.empty])]))],
+  day:({day})=>[el('header',el('h2',day.name),button('Coming up',()=>{ picked=''; drawLeft(); })),
+    named('lines',...(day.on.length?day.on.map(([when,what])=>row([what,when])):[row(['Nothing on'])]))]
+};
+// the card with tabs: the to-do list (todo.py), then lists from the notes
+const tabs=[{title:'To do'}]; let tab='To do', todo={left:[],done:[]}, todoKey='';
+function showTodo(t){ const key=JSON.stringify(t); if(key!==todoKey){ todoKey=key; todo=t; drawTasks(); } }
+function drawTasks(){
+  const now=tabs.find(t=>t.title===tab)||tabs[0], mine=now===tabs[0], lines=$('.tasks .lines'); tab=now.title;
+  $('.tasks .switch').replaceChildren(...tabs.map(t=>{
+    const b=button(t.title,()=>{ tab=t.title; drawTasks(); lines.scrollTop=0; }), n=t===tabs[0]?todo.left.length:t.rows.length;
+    b.setAttribute('aria-pressed',t===now); if(n) b.append(el('small',String(n))); return b; }));
+  $('.tasks form').hidden=!mine;
+  if(!mine){ lines.replaceChildren(...inCard.list(now)); return; }
+  const job=(what,done)=>{
+    const box=el('input'), j=named('job'+(done?' done':''),el('label',box,what)); box.type='checkbox'; box.checked=done;
+    box.onchange=()=>api().todo(what,done?'undo':'done');
+    const gone=button('×',()=>api().todo(what,'remove')); gone.title='Remove'; gone.setAttribute('aria-label','Remove '+what); j.append(gone); return j; };
+  const all=[...todo.left.map(w=>job(w,false)),...todo.done.map(w=>job(w,true))];
+  lines.replaceChildren(...(all.length?all:[named('none','Nothing to do. Type above, or tell Jarvis to add something to your to-do list.')]));
+}
+$('.tasks form').onsubmit=async e=>{ e.preventDefault(); const i=$('.tasks form input'), what=i.value.trim(); if(!what) return;
+  i.value=''; if(!await api().todo(what,'add')) i.value=what; else setTimeout(()=>$('.tasks .lines').scrollTop=0,120); };
+$('.tasks form input').onkeydown=$('.pick input').onkeydown=e=>{ if(e.key==='Escape'){ e.target.blur(); if(e.target.closest('.pick')) pickTicker(false); } };
+// the markets card: a list or one chart. markets.py draws both, over .quotes
+const css=()=>getComputedStyle(document.documentElement).getPropertyValue('--c').trim();
+let marketKey='';
+function pickTicker(on){ $('.pick select').hidden=on; $('.pick input').hidden=!on; if(on) $('.pick input').focus(); else { $('.pick input').value=''; marketKey=''; } }
+function showMarket(m){
+  const key=JSON.stringify(m)+color; if(key===marketKey) return; marketKey=key;
+  const chart=m.view==='chart'; $('.pick').hidden=!chart;
+  for(const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed',b.dataset.view===m.view);
+  const group=(label,list)=>{ const g=el('optgroup',...list.map(([n,s])=>{ const o=el('option',n); o.value=s; o.selected=s===m.symbol; return o; })); g.label=label; return g; };
+  const other=el('option','Type a ticker'); other.value='type';
+  $('.pick select').replaceChildren(group('Your markets',m.mine),group('Big companies',m.big),...(m.typed.length?[group('Typed before',m.typed.map(t=>[t.split(':').pop(),t]))]:[]),other);
+  api().market('','',css());      // the chart matches his color
+}
+for(const b of document.querySelectorAll('[data-view]')) b.onclick=()=>{ pickTicker(false); api().market(b.dataset.view,'',css()); b.blur(); };
+$('.pick select').onchange=e=>{ if(e.target.value==='type') pickTicker(true); else api().market('chart',e.target.value,css()); e.target.blur(); };
+$('.pick input').addEventListener('keydown',async e=>{ if(e.key!=='Enter') return; const t=e.target.value.trim(); if(t&&await api().market('chart',t,css())){ e.target.blur(); pickTicker(false); } });
+$('.pick input').onblur=()=>setTimeout(()=>{ if(!$('.pick input').hidden) pickTicker(false); },200);
+$('.larger').onclick=e=>{ if(e.isTrusted) api().enlarge_market(); e.target.blur(); };
+// markets.py lays the price list over its card, so it has to be told when the card moves or steps back
+let quoted='null', steady=0, away='';
+function placeQuotes(){
+  const q=$('.quotes'), hidden=['nodash','talking','showing','reading','asking'].filter(c=>body.classList.contains(c)).join();
+  if(hidden!==away){ away=hidden; steady=performance.now()+650; }     // let it finish sliding back
+  const r=q&&!hidden&&performance.now()>steady?q.getBoundingClientRect():null, box=JSON.stringify(r&&r.width>40?[r.left,r.top,r.width,r.height].map(Math.round):null);
+  if(box!==quoted){ quoted=box; api().markets(JSON.parse(box)); }
+}
+addEventListener('resize',()=>{ cards=''; });   // so they're drawn again to fit
 const text=(e,words)=>{ if(e.textContent!==words) e.textContent=words; };
 function showPanels(list,inFront){
   const now=new Set(list.map(u=>u.id));
@@ -1271,7 +1491,7 @@ function showPanels(list,inFront){
       text(p.$('.send'),is==='sending'?(whats?'Opening':'Sending'):is==='sent'?'Sent':whats?'Open in WhatsApp':'Send');
       p.$('.send').disabled=busy||is==='unsure'; for(const f of ['.to','.body']) p.$(f).readOnly=busy;
     }
-    if(p.kind==='files'&&u.turn!==p.turn) p.draw();
+    if(p.kind==='files'&&(u.turn!==p.turn||p.bar!==cards)){ p.bar=cards; p.draw(); }
     if(p.kind!=='site'&&p.kind!=='files') continue;
     const s=u.site; if(s){ p.$('.back').disabled=!s.back; p.$('.next').disabled=!s.forward; if(s.host) text(p.$('.site'),''); if(s.host) text(p.$('h2'),s.host.replace(/^www\./,'')+(s.loading?' (loading)':'')); }
     // tell the app where the website goes. It's hidden while a card needs your click, or while its panel is moving or behind another
@@ -1299,13 +1519,13 @@ $('#no').onclick=()=>{ if(card) window.pywebview.api.answer(card.id,false); };
 const press=k=>window.pywebview.api.press(k);
 addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey) return;
-  const k=e.key.toLowerCase(), typing=/^(INPUT|TEXTAREA)$/.test(e.target.tagName)&&e.target.type!=='checkbox';
+  const k=e.key.toLowerCase(), typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&e.target.type!=='checkbox';
   if(k===' '&&e.target.type==='checkbox') return;   // Space ticks it
   if(k==='escape'&&panels.size){ e.preventDefault(); if(typing) e.target.blur(); else if(big){ big=''; arrange(); } else if(panels.get(front)?.view) panels.get(front).go('back'); else panels.get(front)?.close(); return; }
   if(typing) return;   // you're editing a draft, so keys are just letters
   if(k===' '&&e.target.tagName==='BUTTON') return;   // Space presses the button you've tabbed to
   const c=Object.keys(COLORS)[+k-1]; if(c){ window.pywebview.api.color(c); return; }   // 1 to 8 change the color
-  if(k==='t') flip(); if(k==='f') full(); if(k==='d') api().dashboard?.();
+  if(k==='t') flip(); if(k==='f') full(); if(k==='d'){ if(body.classList.contains('talking')&&!body.classList.contains('nodash')) bringBack(); else api().dashboard?.(); }
   if([' ','p','n','q'].includes(k)){ e.preventDefault(); press(k); }
 });
 const begin=()=>setInterval(update,40);
@@ -1344,8 +1564,19 @@ const TEXT={kind:'text',title:'A sample panel',body:'## Today\\n- Finish the fir
 const EMAIL={kind:'email',title:'A sample draft',to:'',subject:'Friday',body:'Hi Sam,\\n\\nCan we move Friday to 3 o\\'clock?\\n\\nThanks'};
 const TEXTING={kind:'message',title:'A sample text',app:'Messages',to:'Alex',body:'Running ten minutes late, sorry!'};
 const CHOICES=['Alex Example, mobile, +1 202 555 0111','Alex Sample, work, +1 202 555 0112'];
-const DASH=[{title:'This week',rows:[['Today, 3:00 PM','Dentist'],['Tomorrow, 9:00 AM','Team call']],empty:''},{title:'Key dates',rows:[['14 Mar','Passport runs out']],empty:''},
-  {title:'Waiting on',rows:[['','Reply from the printer'],['','Refund for the headphones']],empty:''},{title:'Next steps',rows:[['','Finish the first draft'],['','Book the car service']],empty:''}];
+const NOW=new Date(), ON={0:[['3:00 PM','Dentist']],1:[['9:00 AM','Team call'],['6:30 PM','Dinner with Sam']],4:[['All day','Passport runs out']]};
+const DAYS=(()=>{ const first=new Date(NOW.getFullYear(),NOW.getMonth(),1), last=new Date(NOW.getFullYear(),NOW.getMonth()+1,0), d=new Date(first), out=[]; d.setDate(1-(first.getDay()+6)%7);
+  while(d<=last||out.length%7){ const ahead=Math.round((new Date(d).setHours(12)-new Date(NOW).setHours(12))/864e5);
+    out.push({id:d.toDateString(),n:d.getDate(),name:d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),kind:d.getMonth()!==NOW.getMonth()?'off':ahead?'':'now',on:ON[ahead]||[]}); d.setDate(d.getDate()+1); } return out; })();
+const soon=(ahead,what,time,away)=>{ const d=new Date(NOW); d.setDate(d.getDate()+ahead); return {what,day:String(d.getDate()),month:d.toLocaleDateString('en-US',{month:'short'}).toUpperCase(),when:d.toLocaleDateString('en-US',{weekday:'long'})+time,away,soon:ahead<2}; };
+const DASH=[{side:'left',kind:'month',title:NOW.toLocaleDateString('en-US',{month:'long',year:'numeric'}),days:DAYS},
+  {side:'left',kind:'coming',title:'Coming up',rows:[soon(0,'Dentist',', 3:00 PM','today'),soon(1,'Team call',', 9:00 AM','tomorrow'),soon(4,'Passport runs out','','in 4 days')],empty:''},
+  {side:'bottom',kind:'files',title:'Files you use most',names:['Budget','Holiday plan','Letter'],kept:[true,false,false]},
+  {side:'tabs',kind:'list',title:'Waiting on',rows:[['Reply from the printer',''],['Refund for the headphones','']],empty:''},{side:'tabs',kind:'list',title:'Next steps',rows:[['Finish the first draft',''],['Book the car service','']],empty:''}];
+const todo={left:['Call the printer back','Buy a birthday card'],done:['Pay the water bill']};
+let links=[['Work',[['Team calendar','https://example.com/calendar'],['Invoices','https://example.com/invoices']]],['Studies',[['Library','https://example.com/library']]]];
+const market={view:'list',symbol:'BITSTAMP:BTCUSD',typed:[],mine:[['Bitcoin','BITSTAMP:BTCUSD'],['Gold','OANDA:XAUUSD']],big:[['Apple','NASDAQ:AAPL']]};
+const move=(what,from,to)=>{ const i=from.indexOf(what); if(i>=0) from.splice(i,1); if(to) to.push(what); };
 const FILES={kind:'files',title:'Files',body:''}, TILES=[['Photos',1],['Work',1],['Budget.xlsx'],['Holiday plan.pdf'],['Letter.docx'],['Beach.jpg']].map(([name,folder])=>({name,folder:!!folder,app:false,about:folder?'':'2 Mar 2027',type:folder?'':name.split('.')[1]}));
 const MAILS=[['Alex Example','alex@example.com','Friday','Can we move Friday to 3?','9:12 AM','Inbox',true],['Sample Shop','news@shop.example','Half price this week','Everything must go','8:40 AM','Inbox',true],
   ['Dr. Sample','desk@clinic.example','Your appointment','See you on Tuesday at 10','2 Mar','Inbox',false],['Prize Team','win@prizes.example','You have won!!!','Claim it today','1 Mar','Junk Email',true]];
@@ -1353,21 +1584,27 @@ const MAIL=()=>({kind:'mail',title:'Email',body:'',state:MAILS.map(m=>['',m[6]])
 const DID={delete:'Deleted',archive:'Archived',junk:'In Junk',inbox:'In the inbox',read:'Read',unsubscribe:'Unsubscribe page opened'};
 let desktop=false;
 let state='asleep', color=window.START||'Ultraviolet', card=null, front='', n=0, panels=[];
-const notes={asleep:['wake','Microphone on, only for "Hey Jarvis"'],listening:['rec','Recording 3s. Stops when you do'],
+const notes={asleep:['wake',''],listening:['rec','Recording 3s. Stops when you do'],
   thinking:['wake','Microphone on, not recording'],speaking:['wake','Space interrupts'],paused:['off','Microphone off']};
 const drop=id=>{ panels=panels.filter(p=>p.id!==id); front=panels.length?panels[panels.length-1].id:''; };
 const open=content=>{ if(panels.length>3) drop(panels[0].id); front='p'+(++n); panels.push({id:front,content}); };
 const nothing=()=>{};
 window.pywebview={api:{
   update:async()=>{ const [mic,note]=notes[state];
-    return {cards:desktop?DASH:[],state,mic,note,color,bands:null,lines:[],card,front,panels:panels.map(p=>({id:p.id,older:false,status:'',result:'',turn:1,content:p.content,rows:p.content.state,to:p.to||p.content.to,picks:p.picks||0,choices:p.content===TEXTING&&!p.picks?CHOICES:[]}))}; },
+    return {cards:desktop?DASH:[],todo:desktop?todo:null,links:desktop?links:null,market:desktop?market:null,room:[0,desktop?100:0],state,mic,note,color,bands:null,lines:[],card,front,panels:panels.map(p=>({id:p.id,older:false,status:'',result:'',turn:1,content:p.content,rows:p.content.state,to:p.to||p.content.to,picks:p.picks||0,choices:p.content===TEXTING&&!p.picks?CHOICES:[]}))}; },
   color:c=>color=c, answer:()=>card=null, close_panel:drop, bring_forward:id=>front=id,
   full:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(),
   choose:(id,i)=>{ const p=panels.find(p=>p.id===id); p.to=CHOICES[i].replace(/, \\w+, (.*)/,' <$1>'); p.picks=1; },
   mail:(id,what,ns)=>{ const p=panels.find(p=>p.id===id); if(what==='open') open({kind:'text',title:MAILS[ns[0]][2],body:MAILS[ns[0]][3]}); else for(const i of ns) p.content.state[i]=[DID[what],what!=='read'&&p.content.state[i][1]]; },
   reply:(id,i,kind)=>open({kind:'email',about:kind,title:(kind==='reply'?'Reply to ':'Forward from ')+MAILS[i][0],to:kind==='reply'?MAILS[i][1]:'',subject:(kind==='reply'?'Re: ':'Fwd: ')+MAILS[i][2],body:''}),
+  todo:async(what,how)=>{ if(how==='add') todo.left.push(what); else if(how==='done') move(what,todo.left,todo.done); else if(how==='undo') move(what,todo.done,todo.left); else { move(what,todo.left); move(what,todo.done); } return true; },
+  quick_link:async(what,g,n,u)=>{ if(what==='remove') links=links.map(([c,l])=>[c,l.filter(x=>x[0]!==n)]).filter(l=>l[1].length); if(what==='page') return ['Example page','https://example.com/'];
+    if(what==='add'){ const at=links.find(l=>l[0].toLowerCase()===g.toLowerCase()); if(at) at[1].push([n||u,u]); else links.push([g||'Other',[[n||u,u]]]); } return true; },
+  market:async(view,symbol)=>{ if(view) market.view=view; if(symbol) market.symbol=symbol; return true; }, enlarge_market:nothing, used_file:nothing, off_bar:nothing, keep_file:nothing,
+  markets:box=>{ let d=document.querySelector('#prices'); if(!d){ d=document.createElement('div'); d.id='prices'; d.textContent='TradingView shows live prices here'; document.body.append(d); }
+    d.style.cssText=box?`position:fixed;left:${box[0]}px;top:${box[1]}px;width:${box[2]}px;height:${box[3]}px;display:grid;place-items:center;text-align:center;font-size:13px;color:#9fb2bc`:'display:none'; },
   dashboard:()=>desktop=!desktop, files:()=>open(FILES), picture:async()=>'', browse:nothing,
-  look_in:async()=>({turn:1,places:['Desktop','Documents','Downloads','Pictures','Movies','Music','Apps'],trail:['Desktop'],query:'',place:'',tiles:TILES,view:null}),
+  look_in:async()=>({turn:1,places:['Desktop','Documents','Downloads','Pictures','Movies','Music','Apps'],on_bar:false,trail:['Desktop'],query:'',place:'',tiles:TILES,view:null}),
   copy:async()=>true, press:nothing, edit:nothing, email:nothing, send:nothing, link:nothing, place:nothing, site:nothing, older_panel:nothing}};
 addEventListener('DOMContentLoaded',()=>{
   const bar=document.createElement('div'); bar.id='try'; document.body.append(bar);
@@ -1399,6 +1636,120 @@ def main():
 
 if __name__ == "__main__":
     main()
+=====END=====
+~~~~
+
+## wake.py
+
+~~~~
+=====FILE wake.py=====
+"""Wake word: spots "Jarvis" or "Hey Jarvis" in live sound, all on this Mac.
+
+The wake word model was made for "Hey Jarvis" and is sure of itself when it hears that.
+"Jarvis" alone only makes it a little suspicious. Films can fool it either way, so every time
+the last two seconds are turned into text, twice, to see if the name is really there. It only
+remembers a few seconds of sound, in memory, and saves nothing.
+"""
+import re
+from collections import deque
+from pathlib import Path
+
+from openwakeword.model import Model
+
+MODELS = Path(__file__).parent / "models" / "wake"
+SAMPLE_RATE = 16000
+CHUNK = 1280        # 80 milliseconds of sound at a time
+THRESHOLD = 0.5     # 0 to 1. Only used if the words can't be checked
+HINT = 0.004        # this sure, and it checks the words first
+CLOSE = 0.02        # this sure, and a near miss such as "Narvis" or "Jabez" counts as the name
+FAINT = 0.02        # this sure, and a short call in a quiet room only needs the first check
+CALL_WORDS = 3      # what counts as short
+CHECK_AFTER = 6     # chunks to wait after it was surest, so the whole name is in
+LONGEST_WAIT = 14   # but never longer than this
+CHECK_CHUNKS = 25   # how much sound to check: two seconds
+LEAD = 8            # how much from before the hint to hand over, so the start of the name is in it
+
+# How Whisper spells it, even from across a room: Jarvis, Javis, Jardis, Yarvis.
+# "Jarvis sleep" with no gap comes out as "Java sleep"
+NAME = re.compile(r"\bjar?va\W*s(?:leep|top)\b|\b[jy][aeiou]+r?[vdbw][aeiou]+s\b|\bjar[vdb]\w{1,3}\b", re.IGNORECASE)
+# Near misses, from accents and mumbling: Narvis, Jabbiz, Jalvis, Jamis, Dharvis, Jaa ves
+NEAR = re.compile(r"\b(?:[jydngz]h?|ch|sh)[aeiouáéó]+h?[rlwn]{0,2}[vbdwmf]+[aeiouı]+[szx]+\b|\bjar[vdbmnw]\w{1,3}\b|\bja+h? (?:vis|ves|des|mis)\b", re.IGNORECASE)
+# Ordinary words that would pass for a near miss
+NOT_IT = re.compile(r"\b(nervous|services?|janice|jami?es'?|jamie'?s|chavez|davis|jealous|jarred|jarrod|jarrett|java'?s|just|names|games)\b", re.IGNORECASE)
+# Only used to tidy up the name in the text once it's awake
+STARTS_LIKE_IT = re.compile(r"\W*(?:(?:hey|a|the)\W+)?(?!(?:yes|yeah|yep|just|john|jason|june|july|january|job|jobs)\b)(?:j\w|y[aeo]|ch[aeo]|d[jh]|gi|zh)\w+", re.IGNORECASE)
+
+
+class WakeWord:
+    def __init__(self, to_text=None, is_playing=lambda: False):
+        """`to_text` starts turning chunks into text in the background (Ears.spot).
+        Without it, only "Hey Jarvis" works. `is_playing` says if a film or music is on (mac.is_playing),
+        and then it's stricter."""
+        self._model = Model(
+            wakeword_models=[str(MODELS / "hey_jarvis_v0.1.onnx")],
+            melspec_model_path=str(MODELS / "melspectrogram.onnx"),
+            embedding_model_path=str(MODELS / "embedding_model.onnx"),
+            inference_framework="onnx",
+        )
+        self._to_text, self._is_playing = to_text, is_playing
+        self.sure = 0.0         # how sure it was about the last sound
+        self.words = ""         # what the last check heard. Only try_wake.py shows it
+        self.said_since = []    # after a slower wake: the sound from the name onwards, so no words are lost
+        self._relax()
+        self._recent = deque(maxlen=CHECK_CHUNKS)
+
+    def heard(self, chunk):
+        """True if it was just called. `chunk` is 1280 samples of 16-bit sound."""
+        self.sure = float(max(self._model.predict(chunk).values()))
+        self._recent.append(chunk)
+        if self._since:
+            self._since.append(chunk)
+        if not self._to_text:
+            return self.sure >= THRESHOLD
+        if self._check:
+            if self._check.done():
+                return self._judge(self._check.result())
+        elif self._due:
+            self._waited += 1
+            self._due -= 1
+            if self.sure > self._top:       # still getting surer, so the name isn't over yet
+                self._top, self._due = self.sure, CHECK_AFTER
+            if not self._due or self._waited >= LONGEST_WAIT:
+                self._checking = list(self._recent)
+                self._check = self._to_text(self._checking)
+        elif self.sure >= HINT:
+            self._top, self._due, self._waited = self.sure, CHECK_AFTER, 0
+            self._since = list(self._recent)[-LEAD:]
+        return False
+
+    def _judge(self, words):
+        """The first check has a hint, so it catches the name from far away but sometimes imagines it.
+        The second has none, and has to agree. In a quiet room a short call only needs the first."""
+        near = bool(NEAR.search(NOT_IT.sub(" ", words)))
+        if not self._heard_as:
+            self.words = words
+            if NAME.search(words) or (self._top >= CLOSE and near):
+                self._heard_as = words
+                self._check = self._to_text(self._checking, hint=False)
+                return False
+        elif (NAME.search(words) or near or (self._top >= FAINT and NAME.search(self._heard_as)
+                                             and len(words.split()) <= CALL_WORDS and not self._is_playing())):
+            self.said_since = self._since
+            self._relax()
+            return True
+        self._relax()
+        return False
+
+    def _relax(self):
+        self._check, self._due, self._since, self._top, self._waited = None, 0, [], 0.0, 0
+        self._checking, self._heard_as = [], ""
+
+    def forget(self):
+        """Clear its short memory, so one "Jarvis" isn't counted twice."""
+        self._model.reset()
+        self._relax()
+        self._recent.clear()
+        self.said_since = []
 =====END=====
 ~~~~
 
@@ -2699,11 +3050,14 @@ He fills the whole screen behind every other window, and never comes in front of
 He never hides, moves or minimizes your apps either: only you do that.
 """
 import os
+import re
+import subprocess
+import time
 from pathlib import Path
 
 WALLPAPERS = Path.home() / "Library" / "Application Support" / "Jarvis" / "wallpaper"     # made by mac_app/wallpaper.py
 BEHIND = -1             # just under every normal window
-HIDE_DOCK, HIDE_MENU_BAR = 1 << 0, 1 << 2       # both only slide away, and only while Jarvis is in use
+_watching = []          # keeps when_quitting's watchers alive
 
 
 def on_main(do):
@@ -2759,11 +3113,52 @@ def covered(share=0):
     return False
 
 
+def when_quitting(do):
+    """Call do(ending) just before the app ends, however it was asked to. `ending` is true if the Mac is
+    logging out, restarting or shutting down."""
+    import AppKit
+    from Foundation import NSNotificationCenter
+    power_off = [float("-inf")]     # you can still cancel a shutdown, so it only counts for a while
+    _watching.append(AppKit.NSWorkspace.sharedWorkspace().notificationCenter().addObserverForName_object_queue_usingBlock_(
+        AppKit.NSWorkspaceWillPowerOffNotification, None, None, lambda note: power_off.__setitem__(0, time.monotonic())))
+    _watching.append(NSNotificationCenter.defaultCenter().addObserverForName_object_queue_usingBlock_(
+        AppKit.NSApplicationWillTerminateNotification, None, None, lambda note: do(time.monotonic() - power_off[0] < 120)))
+
+
+PLAYING = re.compile(r"playing audio|video wake lock|media playback|playing video|audio-playing", re.IGNORECASE)
+SOUND_OUT = re.compile(r'named: "com\.apple\.audio\.(?!.*(?:Microphone|Input)).*context')
+
+
+def is_playing(report=None):
+    """True if another app is playing sound, such as a film. The Mac lists what's keeping it awake, and that's on it."""
+    if report is None:
+        try:
+            report = subprocess.run(["pmset", "-g", "assertions"], capture_output=True, text=True, timeout=2).stdout
+        except (OSError, subprocess.SubprocessError):
+            return False
+    lines = report.split("\n")
+    for line, after in zip(lines, lines[1:] + [""]):
+        owner = re.search(r"Created for PID: (\d+)", after) or re.search(r"pid (\d+)\(", line)
+        if owner and int(owner[1]) != os.getpid() and (PLAYING.search(line) or SOUND_OUT.search(line)):
+            return True
+    return False
+
+
+def dock_height():
+    """The Dock's height from its settings, or 0 if it hides itself or sits at the side."""
+    from Foundation import NSUserDefaults
+    dock = NSUserDefaults.standardUserDefaults().persistentDomainForName_("com.apple.dock") or {}
+    if dock.get("autohide") or dock.get("orientation", "bottom") != "bottom":
+        return 0
+    return round(float(dock.get("tilesize", 48))) + 14
+
+
 class Desktop:
     def __init__(self, window, color):
         self.color = color      # gives the color he is now
         self.window, self.in_use, self.room = window, False, [0, 0]
         self._watching = []
+        self._bars = [0, 0]     # how much the menu bar and the Dock cover
 
     def start(self):
         import AppKit
@@ -2776,14 +3171,13 @@ class Desktop:
             native.setMovable_(False)
             native.setCollectionBehavior_(1 << 0 | 1 << 4 | 1 << 6)   # on every space, stays put, not in window cycling
             native.setLevel_(BEHIND)
-            app.setPresentationOptions_(HIDE_DOCK | HIDE_MENU_BAR)
             self._fill()
             set_wallpaper(self.color())
             mine, macs = NSNotificationCenter.defaultCenter(), AppKit.NSWorkspace.sharedWorkspace().notificationCenter()
             for center, name, do in (
                     (mine, AppKit.NSApplicationDidChangeScreenParametersNotification, lambda note: self._fill()),
                     (mine, AppKit.NSApplicationDidBecomeActiveNotification, lambda note: setattr(self, "in_use", True)),
-                    (mine, AppKit.NSApplicationDidResignActiveNotification, lambda note: setattr(self, "in_use", False)),
+                    (mine, AppKit.NSApplicationDidResignActiveNotification, lambda note: self._step_back()),
                     # each space has its own wallpaper
                     (macs, AppKit.NSWorkspaceActiveSpaceDidChangeNotification, lambda note: set_wallpaper(self.color()))):
                 self._watching.append((center, center.addObserverForName_object_queue_usingBlock_(name, None, None, do)))
@@ -2792,11 +3186,29 @@ class Desktop:
 
         on_main(go)
 
-    def _fill(self):
+    def _step_back(self):
+        """Another app is in use."""
+        self.in_use = False
+        from PyObjCTools import AppHelper
+        AppHelper.callLater(1, self._fill)
+
+    def _measure(self):
+        """Leave room for the menu bar and Dock, which always show, so nothing ends up behind them."""
         from AppKit import NSScreen
         screen = NSScreen.screens()[0]
+        whole, free = screen.frame(), screen.visibleFrame()
+        bottom = round(free.origin.y - whole.origin.y)
+        top = round(whole.size.height - free.size.height) - bottom
+        camera = round(screen.safeAreaInsets().top)
+        # Another app in full screen can hide them. Then they can't be measured, so use the last size, or work it out
+        self._bars = [top if top > camera else self._bars[0] or max(24, camera + 6), bottom or self._bars[1] or dock_height()]
+
+    def _fill(self):
+        from AppKit import NSScreen
+        self._measure()
+        screen = NSScreen.screens()[0]
         self.window.native.setFrame_display_(screen.frame(), True)
-        self.room = [round(screen.safeAreaInsets().top), 0]     # keep words clear of the camera
+        self.room = [max(round(screen.safeAreaInsets().top), self._bars[0]), self._bars[1]]     # and clear of the camera
 =====END=====
 ~~~~
 
@@ -2806,25 +3218,52 @@ class Desktop:
 =====FILE optional_desktop/dashboard.py=====
 """Dashboard: gathers what's shown either side of Jarvis when he's your desktop.
 
-It only reads: the next few days from the calendar, and some lists from your notes.
-It needs diary.py to have Diary().week(now, days), which returns [(start, all_day, title)] in order,
+It only reads: the calendar, dates and lists from your notes, and which documents you open most.
+It needs diary.py to have Diary().between(start, end), which returns [(begins, ends, all_day, title, calendar name)],
 or None if the calendar can't be read.
+None of this goes to Claude.
 """
+import calendar as months
+import json
+import math
 import re
+import subprocess
 import threading
-from datetime import datetime
+import time
+from datetime import date, datetime, timedelta
+from pathlib import Path
 
+import files
 from brain import read_notes
 from diary import Diary
 
 REFRESH_SECONDS = 120
-DAYS = 7
-MOST = 5        # lines on each card
+FILES_EVERY = 600       # look at which files you use this often
+DAYS = 14               # how far ahead to look in the calendar
+MOST_ROWS = 5           # lines in "Coming up"
+MOST_COMING = 3         # from the calendar, and the same again from your notes
+MOST = 8                # lines in each list
+MOST_FILES = 5          # on the bar, or more if you keep more
+MOST_KEPT = 8
+DATES = ("2 Admin.md", "Coming up")
 # Title on screen, note, and the heading in it
-# Change these to match the headings in your own notes. The first goes under the calendar, the rest on the right
-LISTS = [("Key dates", "2 Admin.md", "Coming up"),
-         ("Waiting on", "2 Admin.md", "Waiting on"),
+# Change these to match the headings in your own notes
+LISTS = [("Waiting on", "2 Admin.md", "Waiting on"),
          ("Next steps", "3 Goals.md", "Next steps")]
+VAGUE = re.compile(r"(draft|final|untitled|document|notes?|copy|new|essay|presentation)[ \d]*", re.IGNORECASE)
+# Kept off the dashboard: calendars of public holidays, and holidays in your own calendar
+HOLIDAY_CALENDAR = re.compile(r"holiday", re.IGNORECASE)
+HOLIDAY = re.compile(r"(new year'?s?|christmas|boxing|thanksgiving|independence|labou?r|memorial|veterans|martin luther king,?( jr\.?)?|mlk|"
+                     r"presidents'?|columbus|indigenous peoples'?|juneteenth|easter|good friday|halloween|valentine'?s?|st\.? patrick'?s|"
+                     r"mother'?s|father'?s|groundhog|election|tax|earth|flag|kwanzaa|hanukkah)( day| eve| sunday| monday)*( \((observed|substitute|regional holiday)\)| \(.*\))?",
+                     re.IGNORECASE)
+BAR_FILE = Path(__file__).parent / "files_bar.json"     # the files you've kept on the bar, and taken off it
+MONTHS = {m.lower(): i for i, m in enumerate(months.month_abbr) if m}
+DATE = re.compile(r"(\d{1,2})(?:\s*(?:-|–|to)\s*\d{1,2})? ([A-Z][a-z]{2})[a-z]* (\d{4})")
+# Documents only, and nothing that shouldn't sit on a screen other people can see
+DOCUMENTS = set("pdf doc docx pages rtf txt md xls xlsx numbers csv ppt pptx key epub".split())
+OWN_APP = DOCUMENTS - {"pdf", "epub", "txt", "md"}      # things you work on, so they open in their own app
+KEEP_OFF = re.compile(r"password|backup code|recovery|passport|licen[sc]e|immigration|visa|tax|\bssn\b|social security|medical|bank", re.IGNORECASE)
 
 
 def section(note, heading):
@@ -2849,23 +3288,118 @@ def tidy(text):
     return re.sub(r"\*\*|`", "", text).strip()
 
 
-def calendar(diary, now):
-    """The next events as [(when, what)], or None if the calendar can't be read."""
-    events = diary.week(now, DAYS)
-    if events is None:
+def events_between(diary, start, end):
+    """Events as [(begins, ends, all_day, title)], or None if the calendar can't be read. Leaves out public holidays."""
+    found = diary.between(start, end)
+    if found is None:
         return None
-    lines = []
-    for begins, all_day, title in events:
-        ahead = (begins.date() - now.date()).days
-        day = "Today" if ahead <= 0 else "Tomorrow" if ahead == 1 else f"{begins:%a} {begins.day} {begins:%b}"
-        clock = "" if all_day else f", {begins.hour % 12 or 12}:{begins:%M %p}"
-        lines.append((day + clock, " ".join(title.split())[:120]))
-    return lines
+    return sorted((begins, ends, all_day, " ".join(title.split())[:120]) for begins, ends, all_day, title, name in found
+                  if not HOLIDAY_CALENDAR.search(name) and not (all_day and HOLIDAY.fullmatch(title.replace("’", "'"))))
+
+
+def key_dates(note):
+    """Dates from the notes as [(date, when in your words, what)]."""
+    found = []
+    for when, what in section(note, DATES[1]):
+        if (m := DATE.search(when)) and m[2].lower() in MONTHS:
+            try:
+                found.append((date(int(m[3]), MONTHS[m[2].lower()], int(m[1])), when, what))
+            except ValueError:
+                continue
+    return sorted(found)
+
+
+def away(day, today):
+    days = (day - today).days
+    return "today" if days <= 0 else "tomorrow" if days == 1 else f"in {days} days"
+
+
+def clock(when):
+    return f"{when.hour % 12 or 12}:{when:%M %p}"
+
+
+def coming_up(events, dates, now):
+    """The next few things on your schedule, soonest first. Something that repeats is only listed once.
+    Each has the day and month for its date tile, what it is, and a line about when."""
+    today, rows, seen = now.date(), [], set()
+    for begins, ends, all_day, title in events or []:
+        if ends <= now or title.lower() in seen or len(seen) == MOST_COMING:
+            continue
+        seen.add(title.lower())
+        day = max(begins.date(), today)
+        rows.append((day, title, str(day.day), f"{day:%A}" + ("" if all_day else f", {clock(begins)}")))
+    in_calendar = [(row[0], set(files.words_in(row[1]))) for row in rows]
+    ahead = [d for d in dates if d[0] >= today and not any(
+        d[0] == day and any(len(w) > 3 for w in words & set(files.words_in(d[2]))) for day, words in in_calendar)]
+    for day, when, what in ahead[:MOST_COMING]:
+        m = DATE.search(when)
+        first, rest = when[:m.start()].strip(), when[m.end():].strip(" ,")
+        number = re.match(r"[\d\s–-]+", m[0])[0].strip().replace("-", "–").replace(" ", "")
+        text = (f"{first} {day.day} {day:%B}" if "week" in first.lower() else f"{first} {day:%A}" if first
+                else f"{day:%A}" if number.isdigit() else f"From {day:%A}")
+        rows.append((day, what, number, text + (f", {rest}" if rest else "")))
+    return [{"what": what, "day": number, "month": f"{day:%b}".upper(), "when": text, "away": away(day, today), "soon": (day - today).days < 2}
+            for day, what, number, text in sorted(rows, key=lambda r: r[0])[:MOST_ROWS]]
+
+
+def month(events, dates, today):
+    """The month as rows of days, starting on Monday, each with everything that's on."""
+    on = {}
+    for begins, ends, all_day, title in events or []:
+        day, last = begins.date(), max(begins, ends - timedelta(seconds=1)).date()
+        while day <= last:
+            on.setdefault(day, []).append(("All day" if all_day or begins.date() < day < last else
+                                           clock(begins) if day == begins.date() else f"Until {clock(ends)}", title))
+            day += timedelta(days=1)
+    for day, when, what in dates:
+        on.setdefault(day, []).append((when, what))
+    return [{"id": day.isoformat(), "n": day.day, "name": f"{day:%A}, {day:%B} {day.day}",
+             "kind": "off" if day.month != today.month else "now" if day == today else "",
+             "on": list(dict.fromkeys(on.get(day, [])))} for day in grid(today)]
+
+
+def grid(today):
+    """The days on the calendar card: whole weeks, so it includes the ends of the months either side."""
+    return list(months.Calendar().itermonthdates(today.year, today.month))
+
+
+def most_used(now=None):
+    """The documents you open most, leaning towards recent ones. The Mac already keeps count, for Spotlight."""
+    asked = "kMDItemUseCount > 2 && kMDItemLastUsedDate > $time.today(-180)"
+    paths = []
+    for place in ("Desktop", "Documents", "Downloads"):
+        out = subprocess.run(["mdfind", "-onlyin", str(files.HOME / place), asked], capture_output=True, text=True, timeout=20).stdout
+        paths += [Path(line) for line in out.splitlines()]
+    paths = [p for p in paths if p.suffix.lower().lstrip(".") in DOCUMENTS and not KEEP_OFF.search(str(p.relative_to(files.HOME)))
+             and not files.SKIP & set(p.parts)]
+    scored, now = [], now or time.time()
+    for path in paths[:200]:
+        out = subprocess.run(["mdls", "-raw", "-name", "kMDItemUseCount", "-name", "kMDItemLastUsedDate", str(path)],
+                             capture_output=True, text=True, timeout=10).stdout
+        used, count = re.search(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d{4}", out), re.search(r"(?:^|\0)(\d+)(?:\0|$)", out)
+        if used and count and path.exists():
+            days = max(0, now - datetime.strptime(used[0], "%Y-%m-%d %H:%M:%S %z").timestamp()) / 86400
+            scored.append((-math.log2(1 + int(count[1])) * 0.5 ** (days / 60), path))
+    return [path for _, path in sorted(scored)[:MOST_FILES * 3]]
+
+
+def label(path):
+    """Its name, with the folder too if the name says little, such as "Draft"."""
+    return f"{path.stem} ({path.parent.name})" if VAGUE.fullmatch(path.stem) else path.stem
 
 
 class Dashboard:
     def __init__(self):
         self.cards = []
+        self.files = []         # what the file buttons open
+        self._used = []         # the ones you use most, before your own choices
+        self._kept, self._off = [], []
+        try:
+            saved = json.loads(BAR_FILE.read_text())
+            self._kept, self._off = [Path(p) for p in saved["kept"]], [Path(p) for p in saved["off"]]
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        self._files_at = None
 
     def start(self, stop):
         threading.Thread(target=self._watch, args=(stop,), daemon=True).start()
@@ -2881,14 +3415,567 @@ class Dashboard:
                 return
 
     def look(self, diary):
-        events, notes = calendar(diary, datetime.now()), read_notes()
-        cards = [{"title": "This week", "rows": (events or [])[:MOST],
-                  "empty": "Nothing in your calendar" if events is not None else "Jarvis isn't allowed to read your calendar"}]
+        now, notes = datetime.now(), read_notes()
+        today, dates = now.date(), key_dates(notes.get(DATES[0], ""))
+        shown = grid(today)
+        first, last = (datetime(d.year, d.month, d.day) for d in (shown[0], shown[-1] + timedelta(days=1)))
+        this_month = events_between(diary, first, last)
+        soon = events_between(diary, now, now + timedelta(days=DAYS))
+        coming = coming_up(soon, dates, now)
+        if soon is None and coming:
+            coming.append({"what": "Jarvis isn't allowed to read your calendar"})
+        cards = [{"side": "left", "kind": "month", "title": f"{today:%B %Y}", "days": month(this_month, dates, today)},
+                 {"side": "left", "kind": "coming", "title": "Coming up", "rows": coming,
+                  "empty": "Nothing coming up" if soon is not None else "Jarvis isn't allowed to read your calendar"}]
+        cards.append({"side": "bottom", "kind": "files", "title": "Files you use most", "names": self._names(), "kept": [p in self._kept for p in self.files]})
         for title, note, heading in LISTS:
-            rows = section(notes.get(note, ""), heading)
-            if rows:
-                cards.append({"title": title, "rows": rows[:MOST], "empty": ""})
+            rows = [(what, when) for when, what in section(notes.get(note, ""), heading)]
+            # these share a card with the to-do list, which todo.py looks after
+            cards.append({"side": "tabs", "kind": "list", "title": title, "rows": rows[:MOST], "empty": "Nothing here"})
         return cards
+
+    def _names(self):
+        if self._files_at is None or time.monotonic() - self._files_at > FILES_EVERY:
+            self._files_at = time.monotonic()
+            try:
+                self._used = most_used()
+            except (OSError, subprocess.SubprocessError) as error:
+                print(f"Dashboard files: {type(error).__name__}: {error}")
+        kept = [p for p in self._kept if p.exists()]
+        self.files = (kept + [p for p in self._used if p not in kept and p not in self._off])[:max(MOST_FILES, len(kept))]
+        return [label(path) for path in self.files]
+
+    def keep(self, path):
+        """Keep a file on the bar for good. Returns False if the bar is full."""
+        if path not in self._kept and len(self._kept) >= MOST_KEPT:
+            return False
+        self._save([p for p in self._kept if p != path] + [path], [p for p in self._off if p != path])
+        return True
+
+    def take_off(self, path):
+        """Take a file off the bar. The file itself isn't touched."""
+        self._save([p for p in self._kept if p != path], [p for p in self._off if p != path] + [path])
+
+    def on_bar(self, path):
+        return path in self.files
+
+    def _save(self, kept, off):
+        self._kept, self._off = kept, off
+        BAR_FILE.write_text(json.dumps({"kept": [str(p) for p in kept], "off": [str(p) for p in off]}))
+        names = self._names()
+        self.cards = [{**c, "names": names, "kept": [p in kept for p in self.files]} if c["kind"] == "files" else c for c in self.cards]
+
+    def file(self, number, name):
+        """The file behind a button, or None if the buttons have changed since it was drawn."""
+        if number in range(len(self.files)) and label(self.files[number]) == name:
+            return self.files[number]
+        return None
+=====END=====
+~~~~
+
+## optional_desktop/todo.py
+
+~~~~
+=====FILE optional_desktop/todo.py=====
+"""To do: the to-do list. It's an ordinary note in Jarvis Brain, so Claude knows what's on it too.
+
+You change it yourself, by clicking, typing, or saying "add ... to my to-do list". Claude has
+no way in here: it can only suggest changing the note, like any other, with a click to approve.
+"""
+import re
+import threading
+from datetime import datetime
+
+from brain import BRAIN_FOLDER
+from jobs import LOOKS_SECRET, JobProblem, save
+
+FILE = BRAIN_FOLDER / "8 To do.md"
+TOP = "# To do\nLast updated: {}\n\n## To do\n"
+KEEP_DONE = 40
+LONGEST = 200
+LINE = re.compile(r"\s*[-*] (?:\[( |x|X)\] )?(.+?)(?: \(done (\d{1,2} \w{3} \d{4})\))?\s*")
+LIST = r"(?:(?:my |the )?to[- ]?do(?:s| list)?|my list)"      # not "the list", which could be anything
+ADD = [re.compile(rf"(?:please |can you |could you )*(?:add|put|pop|stick) (.+?),? (?:to|on|onto|in) {LIST}(?:,? please)?[.!?]*", re.I),
+       re.compile(rf"(?:please |can you |could you )*(?:add|put) (?:to|on) {LIST}[,:.]? (.+?)[.!?]*", re.I)]
+DONE = [re.compile(rf"(?:please |can you |could you )*(?:tick|cross|check) off (.+?)(?: (?:on|from|off) {LIST})?(?:,? please)?[.!?]*", re.I),
+        re.compile(rf"(?:please |can you |could you )*(?:tick|cross|check) (.+?) off(?: (?:on|from|of)? ?{LIST})?(?:,? please)?[.!?]*", re.I),
+        re.compile(rf"(?:please |can you |could you )*mark (.+?) as (?:done|finished|complete)(?: on {LIST})?(?:,? please)?[.!?]*", re.I)]
+SMALL = set("a an the my to of for and on in it that".split())
+_lock = threading.RLock()
+_seen = (None, [], [])
+
+
+def today():
+    now = datetime.now()
+    return f"{now.day} {now:%b %Y}"
+
+
+def read():
+    """(what's left, [(what's done, when)]), newest done first."""
+    global _seen
+    try:
+        stamp = FILE.stat().st_mtime_ns
+    except OSError:
+        return [], []
+    if stamp != _seen[0]:
+        found = [m.groups() for m in map(LINE.fullmatch, FILE.read_text().split("\n")) if m]
+        _seen = (stamp, [what for box, what, _ in found if box in (None, " ")], [(what, when or "") for box, what, when in found if box in ("x", "X")])
+    return list(_seen[1]), list(_seen[2])
+
+
+def _write(left, done):
+    lines = [TOP.format(today())] + [f"- [ ] {w}" for w in left] + ["\n## Done"]
+    lines += [f"- [x] {w}" + (f" (done {when})" if when else "") for w, when in done[:KEEP_DONE]]
+    save(FILE, "\n".join(lines).replace("## To do\n\n- [", "## To do\n- [") + "\n")
+
+
+def add(what):
+    what = " ".join(str(what).split())[:LONGEST].strip()
+    if not what:
+        return False
+    if LOOKS_SECRET.search(what):
+        raise JobProblem("That looks too private for your list, so I've left it out.")
+    what = what[0].upper() + what[1:]
+    with _lock:
+        left, done = read()
+        if what.lower() not in [w.lower() for w in left]:
+            _write([*left, what], done)
+    return True
+
+
+def change(what, how):
+    """how: "done", "undo" (not done after all) or "remove"."""
+    with _lock:
+        left, done = read()
+        if how == "done" and what in left:
+            left.remove(what)
+            done.insert(0, (what, today()))
+        elif how == "undo" and what in [w for w, _ in done]:
+            done.pop([w for w, _ in done].index(what))
+            left.append(what)
+        elif how == "remove" and (what in left or what in [w for w, _ in done]):
+            left, done = [w for w in left if w != what], [d for d in done if d[0] != what]
+        else:
+            return False
+        _write(left, done)
+    return True
+
+
+def look():
+    """What the card shows: everything left, and what was finished today."""
+    left, done = read()
+    return {"left": left, "done": [w for w, when in done if when == today()]}
+
+
+def said(text):
+    """Do it if you asked to add something or tick it off. Returns what to say, or None if you didn't."""
+    text = text.strip()
+    for pattern in ADD:
+        if m := pattern.fullmatch(text):
+            try:
+                return "Added." if add(m[1]) else None
+            except JobProblem as problem:
+                return str(problem)
+    for pattern in DONE:
+        if m := pattern.fullmatch(text):
+            words = lambda t: {w[:5] for w in re.findall(r"[a-z0-9]+", t.lower())} - SMALL
+            wanted = words(m[1])
+            fits = [w for w in read()[0] if wanted and wanted <= words(w)]
+            if len(fits) == 1:
+                change(fits[0], "done")
+                return f"Ticked off: {fits[0]}."
+            if len(fits) > 1:
+                return "More than one thing on your list fits that. Which one?"
+    return None
+=====END=====
+~~~~
+
+## optional_desktop/links.py
+
+~~~~
+=====FILE optional_desktop/links.py=====
+"""Links: quick links, in categories. They open in Chrome, where you're signed in.
+
+They live in an ordinary note in Jarvis Brain. You change them yourself, by clicking, typing,
+or saying "add this page to my trading links" with the page open in Chrome.
+"""
+import re
+import subprocess
+import threading
+
+from brain import BRAIN_FOLDER
+from jobs import JobProblem, open_with_mac, safe_address, save
+
+FILE = BRAIN_FOLDER / "9 Links.md"
+TOP = "# Links\nQuick links on the Jarvis dashboard. The app looks after this list.\n"
+MOST, LONGEST_NAME, LONGEST_GROUP = 80, 40, 20
+LINE = re.compile(r"\s*[-*] \[(.+?)\]\((https://\S+)\)\s*")
+OPEN = re.compile(r"(?:please |can you |could you )*(?:open|pull up|bring up|go to|show me)(?: up)?(?: my| the)? (.+?)(?: link| page)?(?: in chrome)?(?: please| now)*")
+ADD = re.compile(r"(?:please |can you |could you )*(?:add|save|put) (?:this|that|the) (?:page|site|website|link|tab)(?: i have open| ive got open)?(?: in chrome)?"
+                 r" (?:to|in|under|on) (?:my )?(.+?)(?: links?| category)?(?: please)?")
+CHROME = '''tell application "Google Chrome"
+if (count of windows) is 0 then return ""
+if mode of front window is not "normal" then return ""
+return (URL of active tab of front window) & linefeed & (title of active tab of front window)
+end tell'''
+_lock = threading.RLock()
+_seen = (None, [])
+
+
+def read():
+    """[(category, [(name, address)])] in the order they were added."""
+    global _seen
+    try:
+        stamp = FILE.stat().st_mtime_ns
+    except OSError:
+        return []
+    if stamp != _seen[0]:
+        groups = []
+        for line in FILE.read_text().split("\n"):
+            if line.startswith("## "):
+                groups.append((line[3:].strip(), []))
+            elif groups and (m := LINE.fullmatch(line)) and safe_address(m[2]):
+                groups[-1][1].append((m[1], m[2]))
+        _seen = (stamp, [g for g in groups if g[1]])
+    return [(name, list(links)) for name, links in _seen[1]]
+
+
+def _write(groups):
+    save(FILE, TOP + "".join(f"\n## {name}\n" + "".join(f"- [{n}]({url})\n" for n, url in links) for name, links in groups if links))
+
+
+def tidy(text, longest):
+    return " ".join(re.sub(r"[\[\]()#\n\r]", " ", str(text)).split())[:longest].strip()
+
+
+def add(name, url, group):
+    """Returns "" if it worked, or what to say."""
+    url = str(url).strip().replace("(", "%28").replace(")", "%29")
+    if url and "://" not in url:
+        url = "https://" + url
+    if not safe_address(url):
+        return "That address doesn't look right. It needs to be a normal https web address."
+    group = tidy(group, LONGEST_GROUP) or "Other"
+    name = tidy(name, LONGEST_NAME) or url.split("/")[2].removeprefix("www.")
+    with _lock:
+        groups = read()
+        if sum(len(links) for _, links in groups) >= MOST:
+            return "Your links are full. Delete one first."
+        match = next((g for g in groups if g[0].lower() == group.lower()), None)
+        if not match:
+            groups.append(match := (group.upper() if len(group) < 4 else group[0].upper() + group[1:], []))
+        match[1][:] = [x for x in match[1] if x[1] != url and x[0].lower() != name.lower()] + [(name, url)]
+        _write(groups)
+    return ""
+
+
+def remove(group, name, url):
+    with _lock:
+        _write([(g, [x for x in links if (g, *x) != (group, name, url)]) for g, links in read()])
+
+
+def open_link(group, name, url):
+    """Only opens something that's on the list."""
+    if (name, url) not in dict(read()).get(group, []):
+        return False
+    try:
+        open_with_mac("-a", "Google Chrome", url)
+    except JobProblem:
+        open_with_mac(url)
+    return True
+
+
+def chrome_page():
+    """(name, address) of the page you have open in Chrome, or None. Never looks in private windows."""
+    try:
+        if subprocess.run(["pgrep", "-x", "Google Chrome"], capture_output=True).returncode:
+            return None
+        out = subprocess.run(["osascript", "-e", CHROME], capture_output=True, text=True, timeout=60).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    url, _, title = out.partition("\n")
+    title = re.sub(r"^\(\d+\)\s*", "", title)       # "(5) Home" is only a count of unread things
+    return (tidy(re.split(r" [|–-] ", title)[0], LONGEST_NAME), url) if safe_address(url) else None
+
+
+def look():
+    return [[name, [list(x) for x in links]] for name, links in read()]
+
+
+def said(words, plain):
+    """Do it if you asked to open a saved link or save the page you're on. Returns what to say, or None if you didn't."""
+    if m := ADD.fullmatch(words):
+        page = chrome_page()
+        if not page:
+            return "I can't see a page open in Chrome that I can save."
+        return add(*page, m[1]) or f"Saved under {m[1]}."
+    if m := OPEN.fullmatch(words):
+        fits = [(g, n, u) for g, links in read() for n, u in links if plain(n) == m[1]]
+        if len(fits) == 1 and open_link(*fits[0]):
+            return ""
+    return None
+=====END=====
+~~~~
+
+## optional_desktop/markets.py
+
+~~~~
+=====FILE optional_desktop/markets.py=====
+"""Markets: TradingView's own free price list and charts, for the dashboard and a panel.
+
+These are shown exactly as TradingView makes them, logo included. Their terms don't allow
+taking the prices out, so nothing here reads them and Claude never sees them. Stocks are
+about 15 minutes delayed. TradingView can see your internet address and what you look at.
+"""
+import json
+import re
+import threading
+from pathlib import Path
+from urllib.parse import parse_qs, quote, unquote, urlsplit
+
+import WebKit
+from Foundation import NSMakeRect, NSObject, NSTimeZone
+from PyObjCTools import AppHelper
+
+# Change these to the markets you follow: name on screen, TradingView's symbol, and how you might say it (Whisper drops the "&" and "500")
+LIST = [("Bitcoin", "BITSTAMP:BTCUSD", "bitcoin|btc"),
+        ("Ethereum", "BITSTAMP:ETHUSD", "ethereum|ether|eth"),
+        ("S&P 500", "FOREXCOM:SPXUSD", "sp|s and p|s p|sp five hundred|s and p five hundred"),
+        ("Nasdaq 100", "FOREXCOM:NSXUSD", "nasdaq"),
+        ("Gold", "OANDA:XAUUSD", "gold"),
+        ("Silver", "OANDA:XAGUSD", "silver"),
+        ("Oil", "TVC:USOIL", "oil|crude|crude oil")]
+# More to pick from on the chart. You can also type any ticker
+BIG = [("Apple", "NASDAQ:AAPL"), ("Microsoft", "NASDAQ:MSFT"), ("Nvidia", "NASDAQ:NVDA"), ("Amazon", "NASDAQ:AMZN"),
+       ("Google", "NASDAQ:GOOGL"), ("Meta", "NASDAQ:META"), ("Tesla", "NASDAQ:TSLA"), ("AMD", "NASDAQ:AMD"),
+       ("Broadcom", "NASDAQ:AVGO"), ("Netflix", "NASDAQ:NFLX"), ("Palantir", "NASDAQ:PLTR"), ("Coinbase", "NASDAQ:COIN"),
+       ("Intel", "NASDAQ:INTC"), ("Visa", "NYSE:V"), ("Costco", "NASDAQ:COST"), ("JPMorgan", "NYSE:JPM"),
+       ("Walmart", "NYSE:WMT"), ("Exxon", "NYSE:XOM"), ("Chevron", "NYSE:CVX"), ("Disney", "NYSE:DIS")]
+BIG_NAMES = "|".join(name.lower() for name, _ in BIG)
+KEPT = Path(__file__).parent / "markets.json"       # which view and market you last picked
+MOST_TYPED = 6
+CLICKED = "https://jarvis.invalid/chart"        # never opened: it only says which market was clicked
+SAID = re.compile(r"(?:please )?(?:show|pull up|open|bring up|put up)(?: me)?(?: up)?(?: the| a| my)? ("
+                  + "|".join(words for _, _, words in LIST) + r")(?: (?:chart|graph|price|stock|futures))*(?: please| now)*")
+SAID_BIG = re.compile(rf"(?:please )?(?:show|pull up|open|bring up|put up)(?: me)?(?: up)?(?: the| a)? ({BIG_NAMES})s? (?:chart|graph|price|stock|stock price|stock chart)(?: please| now)*")
+# "Put Apple on the chart" changes the one that's always on the dashboard
+PUT = [re.compile(r"(?:please |can you )*put (.+?) on (?:the|my) (?:market |stock )?chart(?: please)?"),
+       re.compile(r"(?:please |can you )*(?:change|switch|set) (?:the|my) (?:market |stock )?chart to (.+?)(?: please)?")]
+VIEW = re.compile(r"(?:please )?(?:show|switch to|change to|give)(?: me)? (?:the |my )?(?:market|markets|stock) (list|chart)(?: view)?(?: please)?")
+SYMBOL = re.compile(r"(?:[A-Z0-9_]{1,20}:)?[A-Z0-9._!]{1,20}")
+PAGE = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;height:100%%;overflow:hidden;background:%(back)s;color:#a9bac4;font:14px "Avenir Next",sans-serif}
+#box,.tradingview-widget-container__widget{height:100%%;width:100%%}#no{position:absolute;inset:0;display:none;place-items:center;text-align:center}
+</style></head><body><div id="box"></div><div id="no">Prices can't load right now. Trying again soon.</div><script>
+const about=%(about)s; let last=Date.now(), failed=false;
+function build(){
+  const box=document.getElementById('box'), all=document.createElement('div'), inside=document.createElement('div'), s=document.createElement('script');
+  all.className='tradingview-widget-container'; all.style.height='100%%'; inside.className='tradingview-widget-container__widget';
+  s.src='https://s3.tradingview.com/external-embedding/embed-widget-%(widget)s.js'; s.async=true; s.textContent=JSON.stringify(about);
+  const say=on=>{ failed=on; document.getElementById('no').style.display=on?'grid':'none'; };
+  s.onerror=()=>say(true); s.onload=()=>say(false); all.append(inside,s); box.replaceChildren(all);
+}
+build();
+// start afresh after the laptop has been asleep, or if the internet was off
+setInterval(()=>{ const now=Date.now(); if(failed||now-last>300000) build(); last=now; },30000);
+</script></body></html>"""
+
+
+def list_page():
+    about = {"colorTheme": "dark", "dateRange": "1D", "showChart": False, "locale": "en", "isTransparent": True,
+             "showSymbolLogo": False, "width": "100%", "height": "100%", "largeChartUrl": CLICKED,
+             "tabs": [{"title": "Markets", "symbols": [{"s": symbol, "d": name} for name, symbol, _ in LIST]}]}
+    return PAGE % {"back": "transparent", "about": json.dumps(about), "widget": "market-overview"}
+
+
+def chart_page(symbol):
+    about = {"autosize": True, "symbol": symbol, "interval": "D", "theme": "dark", "style": "3", "locale": "en",
+             "timezone": str(NSTimeZone.localTimeZone().name()), "backgroundColor": "rgba(8,11,22,1)", "allow_symbol_change": True,
+             "withdateranges": True, "hide_side_toolbar": True, "save_image": False}
+    return PAGE % {"back": "#080b16", "about": json.dumps(about), "widget": "advanced-chart"}
+
+
+def name_of(symbol):
+    return next((n for n, s in [*((n, s) for n, s, _ in LIST), *BIG] if s == symbol), symbol.split(":")[-1])
+
+
+def panel(symbol):
+    return {"kind": "site", "title": name_of(symbol), "symbol": symbol, "url": "https://www.tradingview.com/chart/?symbol=" + quote(symbol)}
+
+
+def small_chart(symbol, name, color):
+    """The chart that stays on the dashboard, in Jarvis's color."""
+    r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+    about = {"symbols": [[name, f"{symbol}|1M"]], "chartOnly": False, "width": "100%", "height": "100%", "locale": "en",
+             "colorTheme": "dark", "autosize": True, "showVolume": False, "showMA": False, "hideDateRanges": False,
+             "hideMarketStatus": False, "hideSymbolLogo": True, "scalePosition": "right", "scaleMode": "Normal", "fontSize": "11",
+             "noTimeScale": False, "valuesTracking": "1", "changeMode": "price-and-percent", "chartType": "area", "lineWidth": 2,
+             "lineType": 0, "lineColor": color, "topColor": f"rgba({r},{g},{b},.28)", "bottomColor": f"rgba({r},{g},{b},0)",
+             "gridLineColor": "rgba(185,200,240,.07)", "backgroundColor": "rgba(0,0,0,0)", "isTransparent": True,
+             "dateRanges": ["1d|1", "1m|30", "3m|60", "12m|1D", "60m|1W", "all|1M"]}
+    return PAGE % {"back": "transparent", "about": json.dumps(about), "widget": "symbol-overview"}
+
+
+def named(words):
+    """The symbol for a name you said, or None."""
+    words = re.sub(r"^(the|a) | (stock|chart|price)$", "", words.strip())
+    return next((s for _, s, names in LIST if re.fullmatch(names, words)), None) or next(
+        (s for name, s in BIG if name.lower() in (words, words.removesuffix("s"))), None)
+
+
+def put(words):
+    """What to put on the dashboard's chart: a symbol, "" if you named one that isn't known, or None if you didn't ask."""
+    asked = next((m for p in PUT if (m := p.fullmatch(words))), None)
+    return (named(asked[1]) or "") if asked else None
+
+
+def said(words):
+    """The symbol, if you asked to see one of these markets."""
+    if big := SAID_BIG.fullmatch(words):
+        return named(big[1])
+    asked = SAID.fullmatch(words)
+    return next((s for _, s, names in LIST if re.fullmatch(names, asked[1])), None) if asked else None
+
+
+def clicked(url):
+    """The symbol a link in the list is about, or None."""
+    parts = urlsplit(url)
+    if parts.hostname == "jarvis.invalid":
+        symbol = parse_qs(parts.query).get("tvwidgetsymbol", [""])[0]
+    else:
+        found = re.match(r"/symbols/([^/]+)", parts.path)
+        symbol = unquote(found[1]).replace("-", ":", 1) if found else ""
+    return symbol if SYMBOL.fullmatch(symbol) else None
+
+
+def is_tradingview(url):
+    parts = urlsplit(url)
+    return parts.scheme == "https" and bool(re.fullmatch(r"([\w-]+\.)*tradingview\.com", parts.hostname or ""))
+
+
+class Rules(NSObject):
+    """Links never open inside a chart. They go to `follow` instead."""
+    def webView_decidePolicyForNavigationAction_decisionHandler_(self, view, action, decide):
+        url, frame = action.request().URL(), action.targetFrame()
+        if frame is not None and not frame.isMainFrame():
+            decide(1 if (url.scheme() or "").lower() in ("https", "about", "blob", "data") else 0)
+        elif str(url) == "about:blank":
+            decide(1)
+        else:
+            decide(0)
+            if action.navigationType() == 0:        # a real click
+                self.chart.follow(url)
+
+    def webView_createWebViewWithConfiguration_forNavigationAction_windowFeatures_(self, view, config, action, features):
+        self.chart.follow(action.request().URL())
+        return None
+
+
+class Chart:
+    """One TradingView widget, laid over the page. It's a separate view with no link to the page,
+    so it can't press anything there. Everything here must run on the Mac's main thread."""
+
+    def __init__(self, host, on_link):
+        self.host, self._on_link = host, on_link
+        self._rules = Rules.alloc().init()
+        self._rules.chart = self
+        config = WebKit.WKWebViewConfiguration.alloc().init()
+        config.setWebsiteDataStore_(WebKit.WKWebsiteDataStore.nonPersistentDataStore())
+        config.preferences().setJavaScriptCanOpenWindowsAutomatically_(False)
+        self.view = WebKit.WKWebView.alloc().initWithFrame_configuration_(NSMakeRect(0, 0, 10, 10), config)
+        self.view.setValue_forKey_(False, "drawsBackground")
+        self.view.setNavigationDelegate_(self._rules)
+        self.view.setUIDelegate_(self._rules)
+        self.view.setWantsLayer_(True)
+        self.view.layer().setCornerRadius_(10)
+        self.view.layer().setMasksToBounds_(True)
+        self.view.setHidden_(True)
+        host.addSubview_(self.view)
+
+    def open(self, page):
+        self.view.loadHTMLString_baseURL_(page, None)
+
+    def follow(self, url):
+        if url:
+            threading.Thread(target=self._on_link, args=(str(url.absoluteString()),), daemon=True).start()
+
+    def place(self, box):
+        """Put it at (left, top, width, height) within the window, or hide it if None."""
+        if box:
+            left, top, width, height = box
+            if not self.host.isFlipped():
+                top = self.host.frame().size.height - top - height
+            self.view.setFrame_(NSMakeRect(left, top, width, height))
+            self.view.setHidden_(False)
+        elif not self.view.isHidden():
+            self.view.setHidden_(True)
+            self.host.window().makeFirstResponder_(self.host)   # so the page's keys work again
+
+    def close(self):
+        self.view.removeFromSuperview()
+
+
+class Markets:
+    """The list on the dashboard. The page says where its card is, and this lays the list over it."""
+
+    def __init__(self, get_host, show_chart, open_outside):
+        self._get_host, self._show_chart, self._open_outside = get_host, show_chart, open_outside
+        self._view = None       # only touched on the main thread
+        self._color = "#bb86ff"
+        self.about = {"view": "list", "symbol": LIST[0][1], "typed": []}
+        try:
+            kept = json.loads(KEPT.read_text())
+            if kept["view"] in ("list", "chart") and SYMBOL.fullmatch(kept["symbol"]):
+                self.about = {"view": kept["view"], "symbol": kept["symbol"],
+                              "typed": [t for t in kept["typed"] if SYMBOL.fullmatch(t)][:MOST_TYPED]}
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+
+    def place(self, box):
+        def go():
+            if box and not self._view:
+                self._view = Chart(self._get_host(), self._link)
+                self._draw()
+            if self._view:
+                self._view.place(box)
+
+        AppHelper.callAfter(go)
+
+    def _draw(self):
+        chart = self.about["view"] == "chart"
+        self._view.view.setPageZoom_(1 if chart else 0.9)       # so all seven fit on the list
+        self._view.open(small_chart(self.about["symbol"], name_of(self.about["symbol"]), self._color) if chart else list_page())
+
+    def look(self):
+        """What the card needs to draw its switch and its picker."""
+        return {**self.about, "mine": [[n, s] for n, s, _ in LIST], "big": BIG}
+
+    def choose(self, view=None, symbol=None):
+        """Switch between the list and the chart, or change what's on the chart. Returns False if it can't."""
+        symbol = (symbol or self.about["symbol"]).strip().upper()
+        if view not in (None, "list", "chart") or not SYMBOL.fullmatch(symbol):
+            return False
+        known = [s for _, s, _ in LIST] + [s for _, s in BIG]
+        typed = self.about["typed"]
+        if symbol not in known:
+            typed = [symbol, *(t for t in typed if t != symbol)][:MOST_TYPED]
+        self.about = {"view": view or self.about["view"], "symbol": symbol, "typed": typed}
+        KEPT.write_text(json.dumps(self.about))
+        AppHelper.callAfter(lambda: self._view and self._draw())
+        return True
+
+    def tint(self, color):
+        """Match the chart to Jarvis's color."""
+        if re.fullmatch(r"#[0-9a-f]{6}", color) and color != self._color:
+            self._color = color
+            AppHelper.callAfter(lambda: self._view and self.about["view"] == "chart" and self._draw())
+
+    def _link(self, url):
+        symbol = clicked(url)
+        if symbol:
+            self._show_chart(symbol)
+        elif is_tradingview(url):
+            self._open_outside(url)
 =====END=====
 ~~~~
 
@@ -3331,23 +4418,34 @@ if __name__ == "__main__":
 =====FILE optional_desktop/mac_app/keep_running.sh=====
 #!/bin/zsh
 # Keeps Jarvis open. Started at login by start_at_login.sh, which copies it out of Documents.
-# If you quit him with Q, he stays closed until you next open the laptop or log in.
+# If you close him yourself, he stays closed until you open him again, even after a restart.
+# He's only reopened if he crashed, or if he isn't open yet when you log in.
 HOME_FOLDER="${JARVIS_KEEP:-$HOME/Library/Application Support/Jarvis}"
-QUIT="$HOME_FOLDER/quit"            # Jarvis leaves this behind when you quit him
-WAIT="${JARVIS_WAIT:-15}"
+QUIT="$HOME_FOLDER/quit"            # Jarvis leaves this behind when you close him, and removes it when he opens
+ENDING="$HOME_FOLDER/ending"        # the same, when it was the Mac shutting down
+CRASHED="$HOME_FOLDER/crashed"
+WAIT="${JARVIS_WAIT:-15}"; SURE="${JARVIS_SURE:-10}"
+REPORTS="$HOME/Library/Logs/DiagnosticReports"
 running() { pgrep -qf "Jarvis.app/Contents/MacOS/Jarvis" }
 open_him() { open -g "$HOME/Applications/Jarvis.app" }      # -g: without taking over from the app you're in
-woke() { sysctl -n kern.waketime | sed -E 's/.*{ sec = ([0-9]+).*/\1/' }
+reported() { [[ -n "$(find "$REPORTS" -maxdepth 1 -name 'Jarvis-*.ips' -newermt "@$1" 2>/dev/null)" ]] }   # macOS saw him crash
 [[ -n "$JARVIS_TEST" ]] && source "$JARVIS_TEST"
 
-mkdir -p "$HOME_FOLDER"; rm -f "$QUIT"
-tries=(); last=$(woke)
+mkdir -p "$HOME_FOLDER"; rm -f "$ENDING" "$CRASHED"
+tries=(); seen=0                    # when he was last seen open, or 0 if he hasn't been yet
 while true; do
-  now=$(date +%s); wake=$(woke)
-  if [[ "$wake" != "$last" ]]; then last=$wake; rm -f "$QUIT"; tries=(); fi       # the laptop was opened
-  if ! running && [[ ! -e "$QUIT" ]]; then
+  now=$(date +%s)
+  if running; then seen=$now
+  elif [[ -e "$ENDING" ]] && (( now - $(stat -f %m "$ENDING") < 120 )); then :
+  elif [[ ! -e "$QUIT" ]]; then
+    if (( seen )) && [[ ! -e "$ENDING" ]]; then
+      sleep $SURE                   # he may be restarting himself, and a crash report takes a moment
+      if running; then continue; fi
+      # Gone without a word and without crashing, so you forced him to quit
+      if [[ ! -e "$CRASHED" ]] && ! reported $seen; then touch "$QUIT"; sleep $WAIT; continue; fi
+    fi
     recent=(); for t in $tries; do (( now - t < 600 )) && recent+=($t); done; tries=($recent)
-    if (( ${#tries} < 3 )); then tries+=($now); open_him; fi    # after 3 crashes in 10 minutes, wait a while
+    if [[ ! -e "$QUIT" ]] && (( ${#tries} < 3 )); then tries+=($now); rm -f "$CRASHED" "$ENDING"; open_him; fi    # after 3 crashes in 10 minutes, wait a while
   fi
   sleep $WAIT
 done
