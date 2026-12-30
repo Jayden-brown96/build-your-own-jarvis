@@ -20,6 +20,7 @@ You are building a personal voice assistant for the person you're talking to, on
 
 - **Check their Mac, then interview, then build.** Install and build nothing until they've approved the summary at the end of the interview.
 - Build **one stage at a time**. After each, say how to test it in plain steps, then stop and wait for their OK.
+- **This is a starting point, not a mold.** The attached look and parts are there so nobody begins with a blank page. The dashboard above all should be theirs: what it measures, how it's laid out and how it feels. Offer ideas, show them, and follow theirs, even when they lead somewhere this file never mentions.
 - Use plain words. When they must do something themselves, give one step at a time.
 - Before installing or downloading anything, say what it is, how big it is and what it's for, and get a yes.
 - Say what the cost is before suggesting anything paid.
@@ -28,7 +29,7 @@ You are building a personal voice assistant for the person you're talking to, on
 
 ### Set up the folder
 
-1. This file ends with attached files between marker lines. **Extract them with this command. Don't retype them.** Don't read the attachments until you need them. The ones in `optional_desktop` are only for Stage 8, if they choose it.
+1. This file ends with attached files between marker lines. **Extract them with this command. Don't retype them.** Don't read the attachments until you need them. The ones in `optional_desktop` are for Stages 7 and 8. Use only what they choose.
 
 ```bash
 python3 -c "
@@ -109,7 +110,7 @@ Ask with clickable choices if you have a tool for that, otherwise short numbered
 python3 preview.py
 ```
 
-This makes `design-preview.html` from the real window and opens it in their browser. It has buttons for every color and every state, and sample panels. (The desktop buttons are for Stage 8.) Nothing is installed and no microphone is used. Let them play with it, then ask:
+This makes `design-preview.html` from the real window and opens it in their browser. It has buttons for every color and every state, and sample panels. (**Dashboard** and **Files** are for Stages 7 and 8. The metrics on it are made up.) Nothing is installed and no microphone is used. Let them play with it, then ask:
 
 - **Color.** Eight are ready:
 
@@ -146,6 +147,26 @@ This makes `design-preview.html` from the real window and opens it in their brow
 - **When should it listen?** Only when it hears its name, every time (recommended: the original's owner chose this, after films kept setting it off). Or for a few seconds after each answer too, so they can reply without the name.
 - What must it never do or bring up?
 
+**Group 6: Their dashboard.** This is the part that should differ most from anyone else's. Start with an open question, before offering any list:
+
+- **"If you could glance at one screen each day and know how your life or work is going, what would be on it?"** Then help them turn the answer into things that can be counted. If they're stuck, offer a few ideas that fit what they've already told you, such as:
+
+| If they care about | They could track |
+|---|---|
+| Health and fitness | sleep, water, steps, workouts, weight, resting heart rate |
+| Studying | hours studied, practice scores, days to the exam, pages read |
+| A business | sales, new clients, unpaid invoices, hours billed, website visitors |
+| Money | spending against a limit, savings toward a goal, debt left |
+| Making things | words written, practice time, pieces finished, days in a row |
+| Home and family | chores done, days since calling someone, time off screens |
+
+- **For each one:** what it's called, its unit, any goal or limit, and whether entries add up through the day (glasses of water) or replace the last (weight). Suggest three to six to start with. More than that rarely gets kept up.
+- **Where does each number come from?** They say it ("Jarvis, log 8 hours of sleep"), or it's fetched from something they already use. Check that a source really works before promising it.
+- **What else belongs there?** The date, a calendar, a to-do list, lists from their notes, website links, their files, market prices, or something of their own invention.
+- **Is anything private?** Leave it off, or show it without its number, if other people see their screen.
+
+You'll design how it looks together in Stage 7, so only collect the ideas now. If they don't want a dashboard, skip all of this.
+
 ### Their own email and number
 
 Only if they want email or messages. **Nobody's details are in this kit, and theirs must never go into its code, `CLAUDE.md` or a git repository.**
@@ -155,9 +176,9 @@ Only if they want email or messages. **Nobody's details are in this kit, and the
 - **Email:** they connect their own account to Claude, in Claude's settings under Connectors. They sign in themselves. Never ask for the password. Check that the connector can do what they chose, because some can only read. Never ask them to choose "always allow" for sending or deleting: the app doesn't need it.
 - **Email address:** if they want "email myself" to work, ask whether you can put their address in `2 Admin.md` in their Brain folder. Otherwise they type it on the draft.
 
-**One extra to mention, not decide:** once everything works, they can turn it into their Mac's desktop, with their calendar and lists either side. Say you'll ask about it at the end (Stage 8).
+**One extra to mention, not decide:** once everything works, it can also become their Mac's desktop, behind their other windows. Say you'll ask about it at the end (Stage 8).
 
-**Then summarize** everything in one short page: who it's for, character, voice, look, jobs, the stages you'll build and any costs. Ask for changes. Only start when they approve it.
+**Then summarize** everything in one short page: who it's for, character, voice, look, jobs, the dashboard and its metrics, the stages you'll build and any costs. Ask for changes. Only start when they approve it.
 
 ---
 
@@ -198,7 +219,8 @@ Keep each in its own small file, so any one can be swapped later:
 | `jobs.py` | Checks and does jobs |
 | `outlook.py`, `mail_list.py`, `sender.py`, `mail_check.py` | Search email, the numbered list and what's done with it, sending, and the check that only lets approved actions through |
 | `diary.py` | Read the calendar |
-| `todo.py`, `links.py`, `markets.py` | Optional, for the desktop: a to-do list, quick links, market prices |
+| `metrics.py`, `metrics.json` | The numbers they chose to track, and how each is shown |
+| `dashboard.py`, `todo.py`, `links.py`, `markets.py` | Optional, for the dashboard: calendar and lists, a to-do list, quick links, market prices |
 | `contacts.py`, `messenger.py` | Find a number, send a text or open WhatsApp |
 | `jarvis.py` | Joins it all together |
 | `personality.md`, `jobs.md`, `panel.md`, `morning.md` | Instructions for the assistant, in plain words the person can edit |
@@ -268,8 +290,9 @@ claude -p --output-format json --model sonnet
 
 `wake.py` is attached and finished. It uses openWakeWord's `hey_jarvis_v0.1.onnx`, `melspectrogram.onnx`, `embedding_model.onnx` and `silero_vad.onnx`, kept in `models/wake`. Its models are licensed for non-commercial use. On macOS 13, `onnxruntime` had to stay at 1.23.2.
 
-**How it hears "Jarvis" alone, and ignores films.** The model was made for "Hey Jarvis", and is only a little suspicious of the bare name. So even a faint match makes `wake.py` turn the last two seconds into text on the Mac, twice, and it wakes if the name is there. The first check gets a spelling hint, which helps from across the room but sometimes makes Whisper imagine the name. The second has no hint, and has to agree. If the second only caught half the name ("Jeremy"), it looks once more a moment later. Without that second check, film-like dialogue woke the original more than once a minute. With it, that was once in 15 minutes, and it heard 32 calls out of 35. Those were computer voices, so test with theirs. It needs this from you:
+**How it hears "Jarvis" alone, and ignores films.** The model was made for "Hey Jarvis", and is only a little suspicious of the bare name. So even a faint match makes `wake.py` turn the last two seconds into text on the Mac, twice, and it wakes if the name is there. The first check gets a spelling hint, which helps from across the room but sometimes makes Whisper imagine the name. The second has no hint, and has to agree. If it's still not sure, it looks once more a moment later. It also takes a quick look early, before the usual one, which made it about half a second faster and costs nothing if it's too soon. Without that second check, film-like dialogue woke the original more than once a minute. With it, that was once in 15 minutes, and it heard 32 calls out of 35. Those were computer voices, so test with theirs. It needs this from you:
 - `to_text(chunks, hint=True)`: returns a future of the text, run on the same single thread as the rest of Whisper. Use `audio_ctx=512`, and `initial_prompt="Jarvis. Hey Jarvis."` with the hint or `""` without. Both settings stick from one call to the next, so set them every time, for normal speech too.
+- `log(words)`, if you like: a line about each call and near miss, for tuning. It only holds words that look like the name.
 - After it wakes, `said_since` holds the sound from the name onwards. Start the recording with it, or the first words after the name are lost. Then remove the name from the text.
 
 Its patterns are for "Jarvis". For another name, change `NAME`, `NEAR` and `NOT_IT`. Try it first with a small script that counts ten tries from across the room and prints what it heard when it wasn't sure. That's how to tune it for their voice. Looser settings mean more accidental wakes, so check those with the TV on as well.
@@ -466,96 +489,55 @@ Test it in this order, and stop at anything odd:
 
 **Morning review.** "Good morning" starts a fresh conversation following `morning.md`, written from the interview. One part per reply, about two minutes in all. Each part ends with `[MORE]`, which the app removes; it carries on by itself after 4 quiet seconds. They can ask questions, or say "next" or "stop". For email, use `Outlook().look("Emails from the last 24 hours, and anything in junk that looks real. What needs them?")`. Look up email and news in the background during the first part, to avoid a long silence.
 
-## Stage 7: finish
+## Stage 7: their own dashboard
 
-- Test everything together with them, one test at a time.
-- Only one Claude chat should change this folder at a time. Two can overwrite each other.
-- Save a working version in a git repository for this folder, kept on the Mac. Leave out models, backups, session files, briefs and voice samples.
-- Then offer Stage 8. It's their choice, and the assistant is complete without it.
+Cards either side of the figure, with what *they* want to see. It fades away for panels and slides off while they talk. Skip this stage if they said no in the interview, and go to "Before Stage 8".
 
-## Stage 8: make it the desktop (optional)
+### Design it together first
 
-**Only build this if they say yes.** Until now the assistant is a full-screen app. Here it becomes the Mac's desktop: it sits behind every other window, with their day either side of it.
+Build nothing until they've picked a design.
 
-### Ask first
+1. **Agree the metrics.** Go back over Group 6 and write `metrics.json` in this folder. The top of `metrics.py` explains every setting. An example, not a suggestion:
 
-Say in two or three sentences what it is, then run `python3 preview.py` again and have them click **Desktop dashboard** and **Files**. Then ask:
+```json
+[{"name": "Study", "words": ["studying"], "unit": "h", "show": "bars", "goal": 2, "adds": true, "group": "This week"},
+ {"name": "Weight", "unit": "kg", "show": "line", "group": "Health", "side": "right", "wide": true}]
+```
 
-**1. Would you like to build this?**
-- Yes, the whole desktop
-- Just the dashboard, and keep it as a normal full-screen app
-- No, leave it as it is
+   Five ways to show one are ready: `number`, `ring` (progress to a goal), `line` (a trend), `bars` (each day) and `streak` (days in a row). Match them to the question being asked: "am I nearly there?" is a ring, "is it going the right way?" is a line.
+2. **Show three different designs.** Write three small style files, then run `python3 preview.py --style NAME.css` for each. It makes a page from their own metrics with made-up numbers. Click **Dashboard** on it, then try each part on and off with the buttons that appear. If a screen is too full to read, show fewer parts rather than smaller ones. Make them truly different in mood and arrangement, not three colors of the same thing. For example: one big number with everything else quiet; an instrument panel, dense and precise; soft cards with lots of space; a single column with the other side empty; a strip along one edge. Draw on what they said it should feel like.
+3. **Let them mix and change it.** "The rings from the first, the space from the second." Expect a few rounds. Change one thing at a time.
+4. **Invent what's missing.** If none of the five fits, draw a new one: a plant that grows with a streak, a tide that rises toward a savings goal, a track with a car on it. Add it beside the others in `METRIC` in `window.html`. Things to keep: easy to read from a normal sitting distance, words as well as color, honest scales, and little movement, so the figure stays the center of attention.
+5. When they've chosen, put its styles at the end of the `<style>` in `window.html`, and write the design down in `CLAUDE.md`, in words.
 
-If no, stop here, tell them they can ask for it any time, and go to "After that". If yes, ask the rest, at most four at a time, with a recommended choice first:
+### Then build it
 
-**2. What should be on it?** They can choose any of these:
-- The clock, a month calendar and what's coming up. Clicking a day shows what's on.
-- A to-do list, and one or two lists from their notes. Offer ones that suit their interview, such as waiting on, next steps, study plan, clients or shopping.
-- Quick links to websites, in categories they name.
-- The files they use most.
-- Market prices or a live chart, from TradingView's free widgets. Ask which markets. US stocks are about 15 minutes delayed.
+Save a git version first. Move in only the files they need from `optional_desktop`, and stop after each part so they can try it.
 
-Ask which matter most, and whether anything should *not* be on screen where others can see it.
+**A. The metrics** (`metrics.py`). Make one `Metrics()`. Its `cards()` go after the dashboard's own in `cards` for the page.
+- **By voice:** try `metrics.said(text)` before sending anything to Claude. It handles "log 8 hours of sleep", "record weight 80.5" and "undo that log", and returns what to say, or None if it's about something else. These need no approval click, because they're the person's own words and can be undone.
+- **Fetched by itself:** for anything with a source, write a small file for that one source, which calls `metrics.record(name, value, replace=True)`. `replace` stops a second look from counting twice. Check every few minutes at most, off the main thread, and show the last number if it can't be reached. Good sources: the calendar (hours of an event), a spreadsheet or a note, a website's own official API, or a file that an iPhone shortcut saves to iCloud Drive (Apple Health isn't on the Mac, but Shortcuts on the phone can read it). Look only. Any key goes in the Keychain. Don't sign in to websites for them or copy numbers from pages whose terms don't allow it.
+- **Privacy:** what's recorded stays in `metrics.csv` on their Mac. Claude doesn't see it. If they want to ask "how did I sleep this week?", say that those numbers would then go to Claude, and only send the metrics they agree to. Leave `metrics.csv` out of git.
+- Health and money numbers are for them to see. The assistant doesn't diagnose or give investment advice.
 
-**3. How should files work?**
-- Its own file browser: numbered tiles, search, and previews inside the assistant ("open number 3")
-- Finder and the desktop icons as they are now
-
-**4. What about the menu bar and Dock?**
-- Always visible, with everything kept clear of them (the original's owner tried both, and chose this)
-- Hidden until the mouse touches the edge, using the Mac's own settings for each
-
-**5. Should the Mac's own widgets go?** On macOS 14 and later, widgets such as the calendar can sit on the desktop, and show once the assistant is closed. Hide them only if they want: `defaults write com.apple.WindowManager StandardHideWidgets -bool true`. Undo: `defaults delete com.apple.WindowManager StandardHideWidgets`.
-
-**6. When should it be running?**
-- Only when they open it
-- Open when they log in
-- Open at login, and reopen by itself if it crashes. If they quit it themselves, it stays closed until they open it again.
-
-**7. Should the look change for this?** For example calmer, darker, smaller, moved to one side to leave room, or different colors.
-
-Sum up the choices, including what will change on their Mac and how to undo each one. **Get a yes before changing anything**, then add the answers to `CLAUDE.md`.
-
-### Build it, one part at a time
-
-Save a git version first, so they can go back. The files are in `optional_desktop`. Move in only what they chose, and leave the rest there. Stop after each part and let them try it.
-
-**A. The dashboard** (`dashboard.py`, and `files.py`, which it uses). Change `DATES` and `LISTS` to the notes and headings they chose. It needs `diary.py` to have `Diary().between(start, end)`, returning `[(begins, ends, all_day, title, calendar name)]` with ordinary `datetime`s, without cancelled events, or None if the calendar can't be read. Have it look afresh each time, so changes made on their phone show up. Public holidays are left out.
+**B. The calendar, lists and files**, if chosen (`dashboard.py`, and `files.py`, which it uses). Change `DATES` and `LISTS` to the notes and headings they chose. It needs `diary.py` to have `Diary().between(start, end)`, returning `[(begins, ends, all_day, title, calendar name)]` with ordinary `datetime`s, without cancelled events, or None if the calendar can't be read. Have it look afresh each time, so changes made on their phone show up. Public holidays are left out.
 - "Hide the dashboard", "show the dashboard" and the D key turn it off and on. It fades away for panels and cards, and slides off the sides while they talk, then comes back 10 seconds after. "Show my dashboard" during a conversation keeps it there: raise `asked` for that.
 - **One bar along the bottom** holds a Files tab, then a tab for each group of quick links. Edit appears when the mouse is on it. Keep it that tidy: the original had two bars and it looked cluttered.
 - The Files tab shows the documents they open most, from the Mac's own Spotlight counts. `KEEP_OFF` leaves out private-looking names. Edit takes files off, and "Keep on bar" on an open file puts one on. The choices are kept in `files_bar.json`.
 - They didn't choose something? Leave out its card, or send null for it (see the table below).
 
-**A2. The extras**, if chosen. `todo.py` and `links.py` need these from `jobs.py`: `JobProblem` (an exception whose text is safe to speak), `save(path, text)` (writes a new copy and swaps it in), `LOOKS_SECRET` (a pattern for card numbers, keys and passwords), `safe_address(url)` (https only, a real host, no sign-in details in it) and `open_with_mac(*what)` (runs `open`). They also need `BRAIN_FOLDER` from `brain.py`.
+**C. The extras**, if chosen. `todo.py` and `links.py` need these from `jobs.py`: `JobProblem` (an exception whose text is safe to speak), `save(path, text)` (writes a new copy and swaps it in), `LOOKS_SECRET` (a pattern for card numbers, keys and passwords), `safe_address(url)` (https only, a real host, no sign-in details in it) and `open_with_mac(*what)` (runs `open`). They also need `BRAIN_FOLDER` from `brain.py`.
 - **To-do list** (`todo.py`). It's a note, `8 To do.md`, so the assistant knows what's on it. Try `todo.said(text)` before sending anything to Claude: it handles "add milk to my to-do list" and "tick off milk". Those need no approval click, because they're the person's own words and nothing is lost: ticked items stay under Done. Claude itself can still only suggest a change, with a click.
 - **Quick links** (`links.py`). Kept in `9 Links.md`, opened in Chrome. `links.said(words, plain)` takes the words in lower case without punctuation, and `plain`, the function that does that. It handles "open the library" and "add this page to my work links". Filling in from the open page makes macOS ask once if the app may control Chrome. Private windows are never read. If they use another browser, change `CHROME` and `open_link`.
 - **Markets** (`markets.py`). Put their markets in `LIST`. Make one `Markets(get_host, show_chart, open_outside)`, where `get_host` gives the page's own web view, which the prices are laid over. For a big chart, open `markets.panel(symbol)` as a website panel, but lay a `markets.Chart` over it showing `chart_page(symbol)`. By voice: `markets.said` ("show me gold"), `markets.put` ("put Apple on the chart") and `markets.VIEW` ("show me the market list"). **Keep TradingView's logo, and never read the prices or give them to Claude**: their terms don't allow taking the data out. It shows prices only. It doesn't trade, and the assistant doesn't give investment advice.
 
-**B. Behind every window** (`mac.py`). Make the window with `frameless=True, easy_drag=False`, then `mac.Desktop(window).start()`. Take out the old full-screen switching, and leave out the page's `full()` call. The menu bar and Dock stay as they are on the Mac, and `Desktop.room` says how much to keep clear of them. While another app is in use, the first click on the assistant only brings it into use.
-- **It never comes to the front by itself, and never hides, moves or minimizes their apps.** The original tried popping up after a few minutes away and on waking the laptop. Its owner hated it.
-- **Closing it brings back their ordinary desktop.** Don't set a picture of the assistant as the wallpaper. The original did, and after quitting it looked like a frozen assistant.
-- If it shows something, or needs a click, while other windows cover it, it says so aloud: "It's behind your windows." `mac.covered()` tells you.
-- **"Send it" is refused while a window covers it**, because they can't have checked the draft.
-- Send `behind: true` while they're using another app. The page then draws less often, to save battery.
-- Put its phrases in `jobs.md`, so it can tell people how: "show my files", "go back", "hide the dashboard", "add milk to my to-do list", "open the library". **Don't give Claude a job that turns the screen off or sleeps the Mac.**
-
-**C. Its own file browser** (`folders.py`, `files.py`, `viewer.py`), if chosen. macOS asks for permission to each folder the first time.
-- A new panel kind, `files`, made by `folders.panel()`. Handle clicks with `folders.go()`. When `folders.viewed()` gives a file, lay `viewer.Viewer` over the panel, exactly as websites are.
-- Looking needs no click. Moving a file or putting it in the Trash always does. Never delete for good, and never empty the Trash.
-- Claude never sees file names. It suggests words to search for, and the app does the looking: `[JOB] {"job": "open_file", "search": "budget"}`, or `"number": "2"`.
-- Apps and scripts are never opened from a search. They're only pointed out in Finder.
-
-**D. Always running** (`mac_app/start_at_login.sh`, `keep_running.sh`), if chosen. Both expect the app at `~/Applications/Jarvis.app`, so change that if it has another name. **Quitting has to stick, however they do it**, until they open it again themselves. Call `mac.when_quitting(do)` before the window starts, because Quit in the menu or Dock ends the app at once and skips any code after the window closes. `do(ending)` should create `~/Library/Application Support/Jarvis/quit`, or `ending` in the same folder if the Mac is shutting down. Do the same after a normal close, create `crashed` there if the app fails, and remove all three when it opens. When it restarts itself, create none of them. Force Quit is noticed by the helper. It stops trying after three crashes in ten minutes. For opening at login only, set `KeepAlive` to false and run the app directly. Run it with `zsh mac_app/start_at_login.sh`. Undo: `zsh mac_app/start_at_login.sh off`.
-
-**E. Their own desktop files.** Don't touch them unless they ask. If they want them tidied, show exactly what would move where, get a yes, and write an undo script first. If they use the file browser, offer to hide the icons, which changes nothing about the files: `defaults write com.apple.finder CreateDesktop -bool false`, then log out and in. Undo: `defaults delete com.apple.finder CreateDesktop`.
-
 ### What the page needs
 
-Without these, the page shows no desktop at all, so nothing needs removing if they said no.
+Used by Stages 7 and 8. Without these, the page shows no dashboard at all, so nothing needs removing if they said no.
 
 | Added to `update` | Meaning |
 |---|---|
-| `cards` | `Dashboard.cards`. `[]` hides the whole dashboard |
+| `cards` | `Dashboard.cards + metrics.cards()`, or just the ones they chose. `[]` hides the whole dashboard. A card is `{side: "left" or "right", kind, title, ...}`. To invent a kind, add it to `inCard` in `window.html` |
 | `todo` | `todo.look()`, or null for no to-do list. The list card goes too, so send `{left: [], done: []}` if they only want lists from their notes |
 | `links` | `links.look()`, or null for none |
 | `market` | `Markets.look()`, or null for none |
@@ -578,6 +560,70 @@ Without these, the page shows no desktop at all, so nothing needs removing if th
 | `picture(id, turn, number)` | `folders.picture(path)` for one tile |
 
 Every call in `window.html` must exist exactly once in your class. Python keeps only the last of two methods with the same name, without saying so: the original broke every link in its panels that way.
+
+**Done when** they can glance at it and know what they wanted to know, and they've recorded each metric by voice at least once.
+
+### Before Stage 8
+
+- Test everything together with them, one test at a time.
+- Only one Claude chat should change this folder at a time. Two can overwrite each other.
+- Save a working version in a git repository for this folder, kept on the Mac. Leave out models, backups, session files, briefs, voice samples and `metrics.csv`.
+- Then offer Stage 8. It's their choice, and the assistant is complete without it.
+
+## Stage 8: make it the desktop (optional)
+
+**Only build this if they say yes.** Until now the assistant is a full-screen app. Here it becomes the Mac's desktop: it sits behind every other window, with their dashboard on it.
+
+### Ask first
+
+Say in two or three sentences what it is, then run `python3 preview.py` again and have them click **Dashboard** and **Files**. Then ask:
+
+**1. Would you like to build this?**
+- Yes
+- No, keep it as a normal full-screen app
+
+If no, stop here, tell them they can ask for it any time, and go to "After that". If yes, ask the rest, at most four at a time, with a recommended choice first:
+
+**2. How should files work?**
+- Its own file browser: numbered tiles, search, and previews inside the assistant ("open number 3")
+- Finder and the desktop icons as they are now
+
+**3. What about the menu bar and Dock?**
+- Always visible, with everything kept clear of them (the original's owner tried both, and chose this)
+- Hidden until the mouse touches the edge, using the Mac's own settings for each
+
+**4. Should the Mac's own widgets go?** On macOS 14 and later, widgets such as the calendar can sit on the desktop, and show once the assistant is closed. Hide them only if they want: `defaults write com.apple.WindowManager StandardHideWidgets -bool true`. Undo: `defaults delete com.apple.WindowManager StandardHideWidgets`.
+
+**5. When should it be running?**
+- Only when they open it
+- Open when they log in
+- Open at login, and reopen by itself if it crashes. If they quit it themselves, it stays closed until they open it again.
+
+**6. Should the look change for this?** For example calmer, darker, smaller, moved to one side to leave room, or different colors.
+
+Sum up the choices, including what will change on their Mac and how to undo each one. **Get a yes before changing anything**, then add the answers to `CLAUDE.md`.
+
+### Build it, one part at a time
+
+Save a git version first, so they can go back. The files are in `optional_desktop`. Move in only what they chose, and leave the rest there. Stop after each part and let them try it.
+
+**A. Behind every window** (`mac.py`). Make the window with `frameless=True, easy_drag=False`, then `mac.Desktop(window).start()`. Take out the old full-screen switching, and leave out the page's `full()` call. The menu bar and Dock stay as they are on the Mac, and `Desktop.room` says how much to keep clear of them. While another app is in use, the first click on the assistant only brings it into use.
+- **It never comes to the front by itself, and never hides, moves or minimizes their apps.** The original tried popping up after a few minutes away and on waking the laptop. Its owner hated it.
+- **Closing it brings back their ordinary desktop.** Don't set a picture of the assistant as the wallpaper. The original did, and after quitting it looked like a frozen assistant.
+- If it shows something, or needs a click, while other windows cover it, it says so aloud: "It's behind your windows." `mac.covered()` tells you.
+- **"Send it" is refused while a window covers it**, because they can't have checked the draft.
+- Send `behind: true` while they're using another app. The page then draws less often, to save battery.
+- Put its phrases in `jobs.md`, so it can tell people how: "show my files", "go back", "hide the dashboard", "add milk to my to-do list", "open the library". **Don't give Claude a job that turns the screen off or sleeps the Mac.**
+
+**B. Its own file browser** (`folders.py`, `files.py`, `viewer.py`), if chosen. macOS asks for permission to each folder the first time.
+- A new panel kind, `files`, made by `folders.panel()`. Handle clicks with `folders.go()`. When `folders.viewed()` gives a file, lay `viewer.Viewer` over the panel, exactly as websites are.
+- Looking needs no click. Moving a file or putting it in the Trash always does. Never delete for good, and never empty the Trash.
+- Claude never sees file names. It suggests words to search for, and the app does the looking: `[JOB] {"job": "open_file", "search": "budget"}`, or `"number": "2"`.
+- Apps and scripts are never opened from a search. They're only pointed out in Finder.
+
+**C. Always running** (`mac_app/start_at_login.sh`, `keep_running.sh`), if chosen. Both expect the app at `~/Applications/Jarvis.app`, so change that if it has another name. **Quitting has to stick, however they do it**, until they open it again themselves. Call `mac.when_quitting(do)` before the window starts, because Quit in the menu or Dock ends the app at once and skips any code after the window closes. `do(ending)` should create `~/Library/Application Support/Jarvis/quit`, or `ending` in the same folder if the Mac is shutting down. Do the same after a normal close, create `crashed` there if the app fails, and remove all three when it opens. When it restarts itself, create none of them. Force Quit is noticed by the helper. It stops trying after three crashes in ten minutes. For opening at login only, set `KeepAlive` to false and run the app directly. Run it with `zsh mac_app/start_at_login.sh`. Undo: `zsh mac_app/start_at_login.sh off`.
+
+**D. Their own desktop files.** Don't touch them unless they ask. If they want them tidied, show exactly what would move where, get a yes, and write an undo script first. If they use the file browser, offer to hide the icons, which changes nothing about the files: `defaults write com.apple.finder CreateDesktop -bool false`, then log out and in. Undo: `defaults delete com.apple.finder CreateDesktop`.
 
 **Done when** they've used it with their normal apps for a day, windows open in front of it as they should, and they know how to undo it. Save a new git version.
 
@@ -723,6 +769,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .job.done label{color:#93a5b0;text-decoration:line-through}
 .job button{flex:none;padding:0 7px;font-size:16px!important;line-height:20px;color:#a9bac4!important;opacity:0}.job:hover button,.job button:focus-visible{opacity:1}.job button:hover{background:rgba(185,200,240,.16)}
 .tasks .none{padding:8px 0 2px;font-size:14px;text-align:left;color:#a9bac4}
+/* the metrics you chose (metrics.py): two to a row, or one with "wide" */
+.dash .metrics{flex:0 1 auto;min-height:120px;overflow-y:auto}.dash .metrics::-webkit-scrollbar{width:0}
+.metrics .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px}
+.metric{min-width:0}.metric.wide{grid-column:1/-1}
+.metric h3{font-size:13px;font-weight:500;color:#a9bac4}
+.metric b{display:block;margin-top:1px;font-size:22px;font-weight:600;line-height:1.2;color:#f1f6f8;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.metric small{display:block;margin-top:2px;font-size:12px;line-height:1.35;color:#a9bac4}
+.metric svg{display:block;width:100%;height:38px;margin-top:8px;overflow:visible}
+.metric .faint{stroke:rgba(185,200,240,.18);fill:none}.metric .lit{stroke:var(--c);fill:none}.metric rect{fill:var(--c)}
+.metric.over b{color:#ffb3a3}.metric.over .lit{stroke:#ffb3a3}
+.metric.ring svg{width:64px;height:64px}
 #big{flex:none;padding:30px 0 6px 2px}
 #big b{display:block;margin-left:-4px;font-size:72px;line-height:1;font-weight:300;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 #big span{display:block;margin-top:4px;font-size:17px;color:#b9c8d0}
@@ -846,7 +903,7 @@ button:focus-visible{outline:2px solid var(--c);outline-offset:2px}
 <body>
 <canvas id="gl" role="img" aria-label="Animated cloud of light that changes shape as Jarvis pauses, sleeps, listens, thinks and speaks"></canvas>
 <div class="top"><div id="now"><span id="state" aria-live="polite">Waking up</span><span id="mic" role="status">Microphone off</span></div><span id="clock"></span></div>
-<aside class="dash" id="left" aria-label="Today"><div id="big"><b></b><span></span></div></aside><aside class="dash" id="right" aria-label="Markets and lists">
+<aside class="dash" id="left" aria-label="Today"><div id="big"><b></b><span></span></div></aside><aside class="dash" id="right" aria-label="Your dashboard, right side">
 <section class="market"><header><h2>Markets</h2><div class="switch"><button data-view="list">List</button><button data-view="chart">Chart</button></div></header>
 <div class="pick" hidden><select aria-label="Market on the chart"></select><input type="text" maxlength="12" placeholder="Ticker, such as AAPL" aria-label="Ticker" autocomplete="off" spellcheck="false" hidden><button class="larger">Enlarge</button></div><div class="quotes"></div></section>
 <section class="tasks"><div class="switch"></div><form><input type="text" maxlength="200" placeholder="Add something to do" aria-label="Add something to do" autocomplete="off"></form><div class="lines"></div></section>
@@ -1404,7 +1461,7 @@ function showDash(list){
     if(c.side==='tabs') tabs.push(c);
     else if(c.side==='bottom'){ files=c.names; drawBar(); }
   }
-  drawLeft(); drawTasks();
+  drawLeft(); drawRight(); drawTasks();
 }
 // the bar: the most-used files, then a tab for each group of quick links. Edit takes things off and adds links
 const FILES='Files'; let hasFiles=true, hasLinks=true, files=[], links=[], linksKey='', group=FILES, editing=false;
@@ -1436,10 +1493,32 @@ function drawLeft(){
   }
   $('#left').replaceChildren(...left);
 }
+// cards of your own on the right sit under the ones that are always there
+function drawRight(){
+  for(const old of document.querySelectorAll('#right .extra')) old.remove();
+  for(const c of JSON.parse(cards).filter(c=>c.side==='right')){
+    const card=el('section',...(c.title?[el('h2',c.title)]:[]),...inCard[c.kind](c)); card.className=c.kind+' extra'; $('#right').append(card);
+  }
+}
+// how each metric is drawn. Add your own here: it gets one tile from metrics.py and returns the inside of an <svg>, 100 wide and 38 high
+const METRIC={
+  number:()=>'', streak:()=>'',
+  ring:t=>{ const round=2*Math.PI*27; return '<circle class="faint" cx="32" cy="32" r="27" stroke-width="6"/>'+(t.part>0?'<circle class="lit" cx="32" cy="32" r="27" stroke-width="6" stroke-linecap="round" transform="rotate(-90 32 32)" stroke-dasharray="'+t.part*round+' '+round+'"/>':''); },
+  bars:t=>{ const top=Math.max(...t.series.map(v=>v||0),1e-9), wide=100/t.series.length; return t.series.map((v,i)=>{ const h=v>0?Math.max(2,v/top*38):1; return '<rect x="'+(i*wide+.8)+'" y="'+(38-h)+'" width="'+(wide-1.6)+'" height="'+h+'" opacity="'+(v>0?i===t.series.length-1?1:.6:.2)+'"/>'; }).join(''); },
+  line:t=>{ const all=t.series.map((v,i)=>[i,v]).filter(p=>p[1]!==null); if(all.length<2) return '';
+    const vs=all.map(p=>p[1]), low=Math.min(...vs), gap=Math.max(...vs)-low; return '<polyline class="lit" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="'+all.map(([i,v])=>i/(t.series.length-1)*100+','+(gap?35-(v-low)/gap*32:19)).join(' ')+'"/>'; }
+};
+function metric(t){
+  const e=named(['metric',t.show,t.wide?'wide':'',t.over?'over':''].join(' '),el('h3',t.name),el('b',t.value),el('small',t.note)), inside=METRIC[t.show](t);
+  if(inside){ const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox',t.show==='ring'?'0 0 64 64':'0 0 100 38'); if(t.show!=='ring') s.setAttribute('preserveAspectRatio','none');
+    s.setAttribute('aria-hidden','true'); s.innerHTML=inside; e.append(s); }
+  return e;
+}
 const row=([what,more])=>{ const r=el('div',el('b',what),...(more?[el('span',more)]:[])); r.className='row'; r.title=what; return r; };
 const named=(name,...inside)=>{ const e=el('div',...inside); e.className=name; return e; };
 const button=(name,go)=>{ const b=el('button',name); b.title=name; b.onclick=e=>{ if(e.isTrusted) go(); b.blur(); }; return b; };
 const inCard={
+  metrics:c=>[named('grid',...c.tiles.map(metric))],
   list:c=>c.rows.length?c.rows.map(row):[row([c.empty])],
   month:c=>[named('cal',...'MTWTFSS'.split('').map(d=>el('i',d)),...c.days.map(d=>{
     const b=button('',()=>{ picked=picked===d.id?'':d.id; drawLeft(); }); b.append(el('span',String(d.n))); b.className=[d.kind,d.on.length?'busy':'',picked===d.id?'picked':''].join(' ');
@@ -1588,8 +1667,11 @@ if(gl) requestAnimationFrame(frame);
 =====FILE preview.py=====
 """Makes design-preview.html: the real window with buttons for colors, states and sample panels.
 
-It needs nothing installed and never uses the microphone. The voice is made up.
+It needs nothing installed and never uses the microphone. The voice is made up, and so are the numbers on the dashboard.
+"python3 preview.py --style calm.css" adds a style file, to try out a design without changing window.html.
 """
+import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -1597,7 +1679,7 @@ from pathlib import Path
 FOLDER = Path(__file__).parent
 STAND_IN = """<style>
 #try{position:fixed;z-index:9;left:0;right:0;bottom:14px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 12px}
-#try button{min-height:32px;font-size:13px;padding:0 10px}
+#try button{min-height:32px;font-size:13px;padding:0 10px}#try div:not([hidden]){display:flex}#try [aria-pressed=false]{opacity:.45}
 </style><script>
 (() => {
 const TEXT={kind:'text',title:'A sample panel',body:'## Today\\n- Finish the first draft\\n- Call the **printer** back\\n\\n| Time | What |\\n|---|---|\\n| 9:00 | Team call |\\n| 14:30 | Dentist |'};
@@ -1623,6 +1705,7 @@ const MAILS=[['Alex Example','alex@example.com','Friday','Can we move Friday to 
 const MAIL=()=>({kind:'mail',title:'Email',body:'',state:MAILS.map(m=>['',m[6]]),emails:MAILS.map(([from,address,subject,preview,when,folder])=>({from,address,subject,preview,when,folder}))});
 const DID={delete:'Deleted',archive:'Archived',junk:'In Junk',inbox:'In the inbox',read:'Read',unsubscribe:'Unsubscribe page opened'};
 let desktop=false;
+const on={Metrics:true,Calendar:true,'Coming up':false,Lists:true,'Files and links':true,Markets:false};     // the parts of the dashboard, to try with and without
 let state='asleep', color=window.START||'Ultraviolet', card=null, front='', n=0, panels=[];
 const notes={asleep:['wake',''],listening:['rec','Recording 3s. Stops when you do'],
   thinking:['wake','Microphone on, not recording'],speaking:['wake','Space interrupts'],paused:['off','Microphone off']};
@@ -1631,7 +1714,7 @@ const open=content=>{ if(panels.length>3) drop(panels[0].id); front='p'+(++n); p
 const nothing=()=>{};
 window.pywebview={api:{
   update:async()=>{ const [mic,note]=notes[state];
-    return {cards:desktop?DASH:[],todo:desktop?todo:null,links:desktop?links:null,market:desktop?market:null,room:[0,desktop?100:0],state,mic,note,color,bands:null,lines:[],card,front,panels:panels.map(p=>({id:p.id,older:false,status:'',result:'',turn:1,content:p.content,rows:p.content.state,to:p.to||p.content.to,picks:p.picks||0,choices:p.content===TEXTING&&!p.picks?CHOICES:[]}))}; },
+    return {cards:desktop?[...DASH.filter(c=>c.kind==='month'?on.Calendar:c.kind==='coming'?on['Coming up']:c.side==='tabs'?on.Lists:true),...(on.Metrics?window.METRICS:[])]:[],todo:desktop&&on.Lists?todo:null,links:desktop&&on['Files and links']?links:null,files:on['Files and links'],market:desktop&&on.Markets?market:null,room:[0,desktop?140:0],state,mic,note,color,bands:null,lines:[],card,front,panels:panels.map(p=>({id:p.id,older:false,status:'',result:'',turn:1,content:p.content,rows:p.content.state,to:p.to||p.content.to,picks:p.picks||0,choices:p.content===TEXTING&&!p.picks?CHOICES:[]}))}; },
   color:c=>color=c, answer:()=>card=null, close_panel:drop, bring_forward:id=>front=id,
   full:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(),
   choose:(id,i)=>{ const p=panels.find(p=>p.id===id); p.to=CHOICES[i].replace(/, \\w+, (.*)/,' <$1>'); p.picks=1; },
@@ -1651,8 +1734,10 @@ addEventListener('DOMContentLoaded',()=>{
   const add=(name,go)=>{ const b=document.createElement('button'); b.textContent=name; b.onclick=go; bar.append(b); };
   for(const s of Object.keys(notes)) add(s[0].toUpperCase()+s.slice(1),()=>state=s);
   add('Panel',()=>open(TEXT)); add('Email draft',()=>open(EMAIL)); add('Email list',()=>open(MAIL())); add('Text message',()=>open(TEXTING));
-  add('Desktop dashboard',()=>desktop=!desktop); add('Files',()=>open(FILES));
+  add('Dashboard',()=>{ desktop=!desktop; parts.hidden=!desktop; }); add('Files',()=>open(FILES));
   add('Approval card',()=>card={id:'c'+(++n),title:'Change your notes?',detail:'In 2 Admin.md\\n\\nAdd:\\n- Renew passport',button:'Approve'});
+  const parts=document.createElement('div'); parts.hidden=true; parts.style.cssText='flex-basis:100%;justify-content:center;gap:6px'; bar.append(parts);
+  for(const name of Object.keys(on)){ const b=document.createElement('button'); b.textContent=name; b.setAttribute('aria-pressed',on[name]); b.onclick=()=>b.setAttribute('aria-pressed',on[name]=!on[name]); parts.append(b); }
   const row=document.createElement('div'); row.style.flexBasis='100%'; bar.append(row);
   for(const c of window.JARVIS_COLORS) add(c,()=>color=c);
 });
@@ -1662,13 +1747,18 @@ addEventListener('DOMContentLoaded',()=>{
 
 
 def main():
-    import re
     page = (FOLDER / "window.html").read_text()
     block = page.split("const COLORS = {", 1)[1].split("\n};", 1)[0]
     names = re.findall(r"^\s*'([^']+)'\s*:", block, re.MULTILINE)
-    names_script = f"<script>window.JARVIS_COLORS={names!r}</script>\n"
-    out = FOLDER / "design-preview.html"
-    out.write_text(page.replace("</head>", names_script + STAND_IN + "</head>", 1))
+    sys.path[:0] = [str(FOLDER), str(FOLDER / "optional_desktop")]
+    import metrics
+    cards = json.dumps(metrics.sample_cards()).replace("<", "\\u003c")
+    names_script = f"<script>window.JARVIS_COLORS={names!r};window.METRICS={cards}</script>\n"
+    style, out = "", FOLDER / "design-preview.html"
+    if "--style" in sys.argv:
+        chosen = Path(sys.argv[sys.argv.index("--style") + 1])
+        style, out = f"<style>{chosen.read_text()}</style>\n", FOLDER / f"design-preview-{chosen.stem}.html"
+    out.write_text(page.replace("</head>", names_script + STAND_IN + style + "</head>", 1))
     print(f"Made {out.name} with {len(names)} colors")
     if "--no-open" not in sys.argv:
         subprocess.run(["open", str(out)])
@@ -1703,8 +1793,10 @@ HINT = 0.004        # this sure, and it checks the words first
 CLOSE = 0.02        # this sure, and a near miss such as "Narvis" or "Jabez" counts as the name
 CHECK_AFTER = 6     # chunks to wait after it was surest, so the whole name is in
 LONGEST_WAIT = 14   # but never longer than this
+EARLY = 3           # it also takes a quick look this soon, which is often enough. If not, nothing is lost
 CHECK_CHUNKS = 25   # how much sound to check: two seconds
-AGAIN = 5           # if the second check only heard the start of something like it, look once more after this many chunks
+AGAIN = 6           # if that looks too early or isn't sure, look once more, this many chunks later
+PROMISING = 0.3     # this sure, and it always looks once more
 LEAD = 8            # how much from before the hint to hand over, so the start of the name is in it
 
 # How Whisper spells it, even from across a room: Jarvis, Javis, Jardis, Yarvis.
@@ -1716,14 +1808,17 @@ NEAR = re.compile(r"\b(?:[jydngz]h?|ch|sh)[aeiouáéó]+h?[rlwn]{0,2}[vbdwmf]+[a
 NOT_IT = re.compile(r"\b(nervous|services?|janice|jami?es'?|jamie'?s|chavez|davis|jealous|jarred|jarrod|jarrett|java'?s|just|names|games)\b", re.IGNORECASE)
 # Other people: Mrs. Jervis, Gervais
 SOMEONE_ELSE = re.compile(r"\b(?:mr|mrs|ms|miss|doctor|dr|detective|officer)\b\W*\w+|\bgervais\b", re.IGNORECASE)
-# What the name sounds like when the check lands halfway through it: Jeremy, Jarl, Java's
-HALF_OF_IT = re.compile(r"\bj[ae]+[rv]\w*", re.IGNORECASE)
+# "Jarvis" in some accents, if that's all there is
+JUST_JAVA = re.compile(r"\W*(hey\W+)?java\W*", re.IGNORECASE)
+# All it heard was "Ja" or "John", so it probably looked before the name was finished
+TOO_EARLY = re.compile(r"\W*(?:hey\W+)?[jy]\w*\W*(?:\w+\W*)?", re.IGNORECASE)
+LIKE_IT = re.compile(r"\b(?:[jy]|ch|sh|dh|zh)\w+", re.IGNORECASE)
 # Only used to tidy up the name in the text once it's awake
 STARTS_LIKE_IT = re.compile(r"\W*(?:(?:hey|a|the)\W+)?(?!(?:yes|yeah|yep|just|john|jason|june|july|january|job|jobs)\b)(?:j\w|y[aeo]|ch[aeo]|d[jh]|gi|zh)\w+", re.IGNORECASE)
 
 
 class WakeWord:
-    def __init__(self, to_text):
+    def __init__(self, to_text, log=lambda words: None):
         """`to_text` starts turning chunks into text in the background (Ears.spot)."""
         self._model = Model(
             wakeword_models=[str(MODELS / "hey_jarvis_v0.1.onnx")],
@@ -1731,7 +1826,7 @@ class WakeWord:
             embedding_model_path=str(MODELS / "embedding_model.onnx"),
             inference_framework="onnx",
         )
-        self._to_text = to_text
+        self._to_text, self._log = to_text, log
         self.words = ""         # what the last check heard. Helps tidy the name out of the question
         self.said_since = []    # after a slower wake: the sound from the name onwards, so no words are lost
         self._relax()
@@ -1743,51 +1838,77 @@ class WakeWord:
         self._recent.append(chunk)
         if self._since:
             self._since.append(chunk)
-        if self._check:
-            if self._check.done():
-                return self._judge(self._check.result())
-        elif self._again:
-            self._again -= 1
-            if not self._again:
-                self._check = self._to_text(list(self._recent), hint=False)
-        elif self._due:
+        self._since_look += 1
+        if self._due:
             self._waited += 1
             self._due -= 1
             if sure > self._top:       # still getting surer, so the name isn't over yet
                 self._top, self._due = sure, CHECK_AFTER
-            if not self._due or self._waited >= LONGEST_WAIT:
-                self._checking = list(self._recent)
-                self._check = self._to_text(self._checking)
+            if self._waited >= LONGEST_WAIT:
+                self._due = 0
+            self._ready = not self._due
+        if self._check:
+            if self._check.done():
+                return self._judge(self._check.result())
+        elif self._ready:
+            self._ready = self._early = False
+            self._look(True, list(self._recent))
+        elif self._due:
+            if self._early is None and self._waited >= EARLY:
+                self._early = True
+                self._look(True, list(self._recent))
+        elif self._later:
+            if self._since_look >= AGAIN:
+                self._look(self._later == "hint", list(self._recent))
         elif sure >= HINT:
             self._top, self._due, self._waited = sure, CHECK_AFTER, 0
             self._since = list(self._recent)[-LEAD:]
         return False
 
+    def _look(self, hint, sound):
+        self._checking, self._hinted, self._since_look = sound, hint, 0
+        self._check = self._to_text(sound, hint=hint)
+
     def _judge(self, words):
-        """The first check has a hint, so it catches the name from far away but sometimes imagines it.
-        The second has none, and has to agree."""
+        """A look with a hint catches the name from far away but sometimes imagines it, so a look without
+        one has to agree. If they don't, it tries once more with a little more sound."""
+        self._check = None
+        self._heard_as.append(words)
         words = SOMEONE_ELSE.sub(" ", words)
-        near = bool(NEAR.search(NOT_IT.sub(" ", words)))
-        if not self._heard_as:
+        named = bool(NAME.search(words))
+        near = named or bool(NEAR.search(NOT_IT.sub(" ", words)))
+        if self._hinted:
             self.words = words
-            if NAME.search(words) or (self._top >= CLOSE and near):
-                self._heard_as = words
-                self._check = self._to_text(self._checking, hint=False)
+            if named or (self._top >= CLOSE and near):
+                self._look(False, self._checking)
                 return False
-        elif NAME.search(words) or near:
+            try_again = "hint" if TOO_EARLY.fullmatch(words) or self._top >= PROMISING else ""
+        elif near or JUST_JAVA.fullmatch(words):
+            self._note("woke")
             self.said_since = self._since
             self._relax()
             return True
-        elif not self._looked_again and HALF_OF_IT.search(words):
-            self._looked_again, self._check, self._again = True, None, AGAIN
+        else:
+            try_again = "plain"
+        if self._early:         # too soon to tell, so carry on to the proper look
+            self._early, self._heard_as = False, []
             return False
+        if try_again and not self._later:
+            self._later = try_again
+            return False
+        if len(self._heard_as) > 1:
+            self._note("not sure, so stayed asleep")
         self._relax()
         return False
 
+    def _note(self, what):
+        """For tuning: how sure it was, and only the words that look like the name."""
+        self._log(f"{what} ({self._top:.3f}): " + " | ".join(" ".join(LIKE_IT.findall(w)[:2]) or "-" for w in self._heard_as))
+
     def _relax(self):
         self._check, self._due, self._since, self._top, self._waited = None, 0, [], 0.0, 0
-        self._checking, self._heard_as = [], ""
-        self._again, self._looked_again = 0, False
+        self._checking, self._hinted, self._heard_as, self._later, self._since_look = [], True, [], "", 0
+        self._early, self._ready = None, False      # whether the quick look is under way, and whether the proper one is due
 
     def forget(self):
         """Clear its short memory, so one "Jarvis" isn't counted twice."""
@@ -3298,6 +3419,242 @@ class Desktop:
         screen = NSScreen.screens()[0]
         self.window.native.setFrame_display_(screen.frame(), True)
         self.room = [max(round(screen.safeAreaInsets().top), self._bars[0]), self._bars[1]]     # and clear of the camera
+=====END=====
+~~~~
+
+## optional_desktop/metrics.py
+
+~~~~
+=====FILE optional_desktop/metrics.py=====
+"""Metrics: the numbers you've chosen to keep track of, for the dashboard.
+
+What you track is in metrics.json, written with you and easy to change. What you record goes in metrics.csv.
+Both stay in this folder, on this Mac. Nothing here goes to Claude.
+
+One metric in metrics.json looks like this. Only "name" is needed:
+  {"name": "Sleep",         what it's called on screen
+   "words": ["slept"],      other things you might call it aloud
+   "unit": "h",             shown after the number
+   "show": "ring",          number, ring, line, bars or streak
+   "goal": 8,               needed for ring and streak
+   "better": "more",        or "less", for a limit such as spending
+   "adds": false,           true if each entry adds to the last, such as glasses of water
+   "per": "day",            for ones that add up: the total for the day, week or month
+   "side": "left",          which side of the figure it's on: left or right
+   "group": "Health",       metrics with the same group share a card
+   "wide": false}           true gives it the whole width of the card
+"""
+import csv
+import json
+import math
+import os
+import random
+import re
+import threading
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+FOLDER = Path(__file__).resolve().parent
+if FOLDER.name == "optional_desktop":       # not moved in yet: the preview uses it from here
+    FOLDER = FOLDER.parent
+CHOSEN, RECORDED = FOLDER / "metrics.json", FOLDER / "metrics.csv"
+DAYS = 14           # how many days a line or bars go back
+SHOWS = ("number", "ring", "line", "bars", "streak")
+NUMBERS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())} | {"a": 1, "an": 1, "another": 1}
+ASKED = re.compile(r"\W*(?:please\s+)?(?:log|record|track)\b(.*)", re.IGNORECASE | re.DOTALL)
+UNDO = re.compile(r"\W*(?:undo|remove|delete) (?:that|the last|my last) (?:log|entry|record|metric)\W*", re.IGNORECASE)
+NUMBER = re.compile(r"(?<![\w.,])-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?")
+# Made up, for the design preview only
+SAMPLE = [{"name": "Sleep", "unit": "h", "show": "ring", "goal": 8, "group": "Sample metrics"},
+          {"name": "Water", "unit": "glasses", "show": "bars", "goal": 8, "adds": True, "group": "Sample metrics"},
+          {"name": "Reading", "unit": "pages", "show": "streak", "goal": 10, "adds": True, "group": "Sample metrics"},
+          {"name": "Clients", "show": "number", "group": "Sample metrics"},
+          {"name": "Savings", "unit": "$", "show": "line", "group": "Sample goal", "side": "right", "wide": True}]
+
+
+def load(path=None):
+    """The metrics you chose. Raises ValueError, saying which one, if something in the file is wrong."""
+    path = path or CHOSEN
+    if not path.exists():
+        return []
+    chosen, names = json.loads(path.read_text()), set()
+    if not isinstance(chosen, list):
+        raise ValueError("metrics.json should be a list")
+    for m in chosen:
+        name = m.get("name", "") if isinstance(m, dict) else ""
+        if not isinstance(name, str) or not name.strip() or name.lower() in names:
+            raise ValueError(f"Each metric needs a name of its own: {m}")
+        names.add(name.lower())
+        goal, show = m.get("goal"), m.get("show", "number")
+        if show not in SHOWS:
+            raise ValueError(f"{name}: show should be one of {', '.join(SHOWS)}")
+        if goal is not None and (isinstance(goal, bool) or not isinstance(goal, (int, float)) or goal <= 0):
+            raise ValueError(f"{name}: goal should be a number above 0")
+        if goal is None and show in ("ring", "streak"):
+            raise ValueError(f"{name}: a {show} needs a goal")
+        if m.get("per", "day") not in ("day", "week", "month") or m.get("better", "more") not in ("more", "less") \
+                or m.get("side", "left") not in ("left", "right"):
+            raise ValueError(f"{name}: check per, better and side")
+    return chosen
+
+
+def neat(value):
+    return f"{value:,.2f}".rstrip("0").rstrip(".")
+
+
+def with_unit(value, unit):
+    if unit in ("$", "£", "€"):
+        return f"{'-' if value < 0 else ''}{unit}{abs(value):,.{0 if value == int(value) else 2}f}"
+    return f"{neat(value)} {unit}".strip()
+
+
+def by_day(metric, rows):
+    """{day: value}. Ones that add up are totalled. For the rest, the last one recorded that day counts."""
+    days = {}
+    for day, name, value in rows:
+        if name.lower() == metric["name"].lower():
+            days[day] = days.get(day, 0) + value if metric.get("adds") else value
+    return days
+
+
+def streak(metric, days, today):
+    """How many days in a row met the goal. Today only counts once it's met, and doesn't break it before then."""
+    def met(day):
+        if day not in days:
+            return False
+        return days[day] <= metric["goal"] if metric.get("better") == "less" else days[day] >= metric["goal"]
+    day, count = today if met(today) else today - timedelta(days=1), 0
+    while met(day):
+        count, day = count + 1, day - timedelta(days=1)
+    return count
+
+
+def tile(metric, rows, today):
+    """Everything the page needs to draw one metric."""
+    days, unit, goal, show = by_day(metric, rows), metric.get("unit", ""), metric.get("goal"), metric.get("show", "number")
+    days = {d: v for d, v in days.items() if d <= today}
+    per, note = metric.get("per", "day"), ""
+    if metric.get("adds"):
+        start = {"day": today, "week": today - timedelta(days=today.weekday()), "month": today.replace(day=1)}[per]
+        value = sum(v for d, v in days.items() if d >= start)
+        note = {"day": "Today", "week": "This week", "month": "This month"}[per]
+    elif days:
+        last = max(days)
+        value, ago = days[last], (today - last).days
+        note = "Today" if not ago else "Yesterday" if ago == 1 else f"{ago} days ago"
+    else:
+        value, note = None, "Nothing yet"
+    over = bool(goal and value is not None and metric.get("better") == "less" and value > goal)
+    if goal and value is not None:
+        note += f", {'limit' if metric.get('better') == 'less' else 'goal'} {with_unit(goal, unit)}"
+    words = "–" if value is None else with_unit(value, unit)
+    if show == "streak":
+        count = streak(metric, days, today)
+        words = f"{count} {'day' if count == 1 else 'days'}"
+        note = f"In a row, {'limit' if metric.get('better') == 'less' else 'goal'} {with_unit(goal, unit)}"
+    shown = [days.get(today - timedelta(days=n)) for n in reversed(range(DAYS))]
+    return {"name": metric["name"], "show": show, "value": words, "note": note, "over": over, "wide": bool(metric.get("wide")),
+            "part": round(min(1, max(0, value / goal)), 3) if goal and value is not None else 0, "series": shown}
+
+
+def as_cards(metrics, rows, today):
+    """One card for each group, on the side it was given."""
+    cards = {}
+    for m in metrics:
+        key = (m.get("side", "left"), m.get("group", "Metrics"))
+        cards.setdefault(key, {"side": key[0], "kind": "metrics", "title": key[1], "tiles": []})["tiles"].append(tile(m, rows, today))
+    return list(cards.values())
+
+
+def sample_cards():
+    """For the design preview: your chosen metrics if there are any, always with made-up numbers."""
+    today, chance, rows, metrics = date.today(), random.Random(7), [], load() or SAMPLE
+    for m in metrics:
+        middle = m.get("goal") or 40
+        for n in range(DAYS):
+            rows.append((today - timedelta(days=n), m["name"], round(middle * chance.uniform(0.7, 1.15), 1 if middle < 20 and not m.get("adds") else None)))
+    return as_cards(metrics, rows, today)
+
+
+class Metrics:
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.metrics, self._rows, self.problem = [], [], ""
+        try:
+            self.metrics = load()
+            if RECORDED.exists():
+                with RECORDED.open(newline="") as file:
+                    self._rows = [(date.fromisoformat(d), name, float(value)) for d, name, value in csv.reader(file)]
+        except (OSError, ValueError, AttributeError, TypeError) as error:   # a mistake in a file must never stop the assistant
+            self.problem = f"{type(error).__name__}: {error}"
+            print(f"Metrics: {self.problem}")
+
+    def cards(self, today=None):
+        """Add these to Dashboard.cards. Quick enough to call each time the page asks."""
+        with self._lock:
+            return as_cards(self.metrics, self._rows, today or date.today())
+
+    def record(self, name, value, day=None, replace=False):
+        """Record a number. For one that's fetched by itself, use replace=True, so looking twice doesn't count twice."""
+        metric = next((m for m in self.metrics if m["name"].lower() == name.lower()), None)
+        if self.problem or metric is None or not math.isfinite(value):
+            raise ValueError(self.problem or f"Can't record {name}: {value}")
+        day = day or date.today()
+        with self._lock:
+            kept = [r for r in self._rows if not (replace and r[0] == day and r[1].lower() == name.lower())]
+            self._save(kept + [(day, metric["name"], float(value))])
+        return metric
+
+    def undo(self):
+        """Take back the last one recorded. Returns its name, or "" if there's nothing to take back."""
+        with self._lock:
+            if self.problem or not self._rows:
+                return ""
+            name = self._rows[-1][1]
+            self._save(self._rows[:-1])
+            return name
+
+    def _save(self, rows):
+        """Writes a new copy and swaps it in, so a crash can't leave half a file."""
+        new = RECORDED.with_suffix(".new")
+        with new.open("w", newline="") as file:
+            csv.writer(file).writerows((d.isoformat(), name, value) for d, name, value in rows)
+        os.replace(new, RECORDED)
+        self._rows = rows
+
+    def said(self, text):
+        """"Log 8 hours of sleep", "record weight 80.5" or "undo that log". Returns what to say, or None if it
+        isn't about a metric, so it can go to Claude as usual."""
+        if UNDO.fullmatch(text):
+            name = self.undo()
+            return f"I've taken back the last {name} entry." if name else "There's nothing to take back."
+        asked = ASKED.fullmatch(text)
+        if not asked:
+            return None
+        rest, found = asked[1], []
+        for m in self.metrics:
+            for word in [m["name"], *m.get("words", [])]:
+                if hit := re.search(rf"\b{re.escape(word)}s?\b", rest, re.IGNORECASE):
+                    found.append((len(word), hit.span(), m))
+        if not found:
+            return None
+        if self.problem:
+            return "There's a problem with my metrics file, so I haven't recorded that."
+        _, (start, end), metric = max(found, key=lambda f: f[0])     # "deep sleep" wins over "sleep"
+        rest = rest[:start] + " " + rest[end:]
+        numbers = [float(n.replace(",", "")) for n in NUMBER.findall(rest)]
+        if not numbers:
+            words = [w for w in re.findall(r"[a-z]+", rest.lower()) if w in NUMBERS]
+            exact = [w for w in words if w not in ("a", "an", "another")]
+            numbers = [NUMBERS[w] for w in exact or words[:1]]
+        if len(numbers) != 1 or re.search(r"\b(?:half|quarter|thousand|million|yesterday)\b", rest, re.IGNORECASE):
+            return f"Tell me one number for {metric['name']}, such as: log {metric['name']} 5."
+        try:
+            self.record(metric["name"], numbers[0])
+        except (OSError, ValueError) as error:
+            print(f"Metrics: {type(error).__name__}: {error}")
+            return "I couldn't save that."
+        return f"{metric['name']}, {with_unit(numbers[0], metric.get('unit', ''))}. Recorded."
 =====END=====
 ~~~~
 

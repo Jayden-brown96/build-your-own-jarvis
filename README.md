@@ -15,19 +15,26 @@ This isn't an app to install. It's a set of instructions for **Claude Code**, wh
 
 ## How to start
 
-1. **[Open the setup file](https://github.com/Jayden-brown96/build-your-own-jarvis/blob/main/Build%20Your%20Own%20Jarvis.md)** and click the download button at its top right. It's the only file you need, so you can also just send it to a friend.
-2. Make a folder called `Jarvis App` in Documents and put the file in it. Don't rename the file.
-3. Open Claude Code in that folder and send:
+Open Claude Code and paste this:
 
-   > Read "Build Your Own Jarvis.md" and follow it.
+> Make a folder called "Jarvis App" in my Documents. Download https://raw.githubusercontent.com/Jayden-brown96/build-your-own-jarvis/main/Build%20Your%20Own%20Jarvis.md into it, keeping the name "Build Your Own Jarvis.md". Then read that file and follow it to help me build my own.
+
+That's all. If you'd rather do it by hand, [open the setup file](https://github.com/Jayden-brown96/build-your-own-jarvis/blob/main/Build%20Your%20Own%20Jarvis.md), click the download button at its top right, put it in that folder, open Claude Code there and send: *Read "Build Your Own Jarvis.md" and follow it.*
 
 Claude checks your Mac, asks about you, then shows you a design preview with eight color schemes to play with. It installs nothing until you approve the plan.
 
 ![Jarvis thinking, in violet, with two panels open](images/panels.jpg)
 
-## Optional: make it your desktop
+## Your own dashboard
 
-Once your assistant works, Claude asks if you'd like to turn it into your Mac's desktop. It sits behind your other windows, with any of these you choose: a month calendar, a to-do list, lists from your notes, quick links to websites, your most-used files, live market charts and its own file browser. It all slides away while you talk. Every part can be undone. If you'd rather not, just say no.
+This is the part that should look like nobody else's. Claude asks what you'd want to know at a glance, then helps you turn it into things you can track: sleep, study hours, sales, savings, words written, or anything else with a number.
+
+- **You choose the metrics**, their goals, and how each is shown: a number, a ring, a trend line, daily bars or a streak. You can also invent your own.
+- **You choose the design.** Claude shows you three different ones made from your own metrics, and you mix and change them until it feels right.
+- **You record by voice**, such as "Jarvis, log 8 hours of sleep", or Claude can connect a source you already use. What you record stays on your Mac.
+- **Add other parts if you like:** a calendar, a to-do list, lists from your notes, website links, your most-used files or market charts.
+
+Once it works, you can also turn the whole thing into your Mac's desktop, behind your other windows. Every part can be undone, and it's all optional.
 
 ![Jarvis as the desktop, with sample lists either side](images/desktop.jpg)
 
