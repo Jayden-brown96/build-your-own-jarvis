@@ -8,20 +8,20 @@ This isn't an app to install. It's a set of instructions for **Claude Code**, wh
 
 ## What you need
 
-- A Mac with an Apple chip (M1 or later) and about 5 GB free
+- A Mac with about 5 GB free, best with an Apple chip (M1 or later). Claude checks your model and macOS version first, and adapts the code to them. It was built on macOS 13 and runs on macOS 26. Others, and Intel Macs, are untested.
 - A paid Claude plan that includes [Claude Code](https://claude.com/claude-code)
 - For texting, a Mac signed in to Messages. For WhatsApp, its Mac app. Both are optional.
 - Some patience. It's built in stages, and you test each one.
 
 ## How to start
 
-1. **[Download the kit](https://github.com/Jayden-brown96/build-your-own-jarvis/archive/refs/heads/main.zip)** and open the ZIP.
-2. Rename the folder to `Jarvis App` and move it into Documents. Don't rename the files inside.
+1. **[Open the setup file](https://github.com/Jayden-brown96/build-your-own-jarvis/blob/main/Build%20Your%20Own%20Jarvis.md)** and click the download button at its top right. It's the only file you need, so you can also just send it to a friend.
+2. Make a folder called `Jarvis App` in Documents and put the file in it. Don't rename the file.
 3. Open Claude Code in that folder and send:
 
    > Read "Build Your Own Jarvis.md" and follow it.
 
-Claude asks about you first, then shows you a design preview with eight color schemes to play with. It installs nothing until you approve the plan.
+Claude checks your Mac, asks about you, then shows you a design preview with eight color schemes to play with. It installs nothing until you approve the plan.
 
 ![Jarvis thinking, in violet, with two panels open](images/panels.jpg)
 
@@ -33,6 +33,7 @@ Once your assistant works, Claude asks if you'd like to turn it into your Mac's 
 
 ## Good to know
 
+- **It listens only when called.** Say its name each time, or let it wait a few seconds for a reply: you choose. "Jarvis, stop" cuts it off mid-sentence, and "Jarvis, restart" restarts it.
 - **Privacy:** your voice is turned into text on your Mac, and recordings aren't kept. The text of what you say, and the notes you give it, go to Claude to be answered. An online voice is optional, and sends the answers to that company.
 - **Email:** you choose how much it may do, from nothing to searching, replying, deleting junk and unsubscribing by voice. It's ready for Outlook, through Claude's Microsoft 365 connector. Gmail and others need adapting, which nobody has tested yet.
 - **Texts and WhatsApp:** it can write both for you. It uses your own accounts and contacts, which you connect on your own Mac. None are in this kit.

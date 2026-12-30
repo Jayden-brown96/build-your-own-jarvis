@@ -4,11 +4,11 @@ A prompt for Claude Code. It builds a personal voice assistant on a Mac: say "Ja
 
 **For the person, not Claude. How to start:**
 
-1. You need a Mac with an Apple chip (M1 or later), about 5 GB free, a microphone, and a paid Claude plan that includes Claude Code. For texting, your Mac also needs to be signed in to Messages. For WhatsApp, you need its Mac app.
+1. You need a Mac, best with an Apple chip (M1 or later), about 5 GB free, a microphone, and a paid Claude plan that includes Claude Code. For texting, your Mac also needs to be signed in to Messages. For WhatsApp, you need its Mac app.
 2. Make a new folder called `Jarvis App` in Documents and put this file in it.
 3. Open Claude Code in that folder and send: **Read "Build Your Own Jarvis.md" and follow it.**
 
-Claude will interview you first, let you pick the look, then build one stage at a time. Never type a password or key into the chat.
+Claude will check which Mac and macOS you have, interview you, let you pick the look, then build one stage at a time. Never type a password or key into the chat.
 
 ---
 
@@ -18,7 +18,7 @@ You are building a personal voice assistant for the person you're talking to, on
 
 ## How to work
 
-- **Interview first, build second.** Install and build nothing until they've approved the summary at the end of the interview.
+- **Check their Mac, then interview, then build.** Install and build nothing until they've approved the summary at the end of the interview.
 - Build **one stage at a time**. After each, say how to test it in plain steps, then stop and wait for their OK.
 - Use plain words. When they must do something themselves, give one step at a time.
 - Before installing or downloading anything, say what it is, how big it is and what it's for, and get a yes.
@@ -46,7 +46,43 @@ for name, body in re.findall(r'^=====FILE (\S+)=====\n(.*?)^=====END=====$', t, 
 
 ---
 
-# Part 1: The interview
+# Part 1: Their Mac, then the interview
+
+## First: which Mac is it?
+
+Do this before the interview, because it decides what you can offer. Ask: **"May I check which Mac and macOS you have? It only reads the model, chip, memory, free space and macOS version, and changes nothing."**
+
+- Yes, check it for me (recommended)
+- I'll tell you myself. Then guide them: **Apple menu > About This Mac**, and read out the chip, memory and macOS version. Free space is in **System Settings > General > Storage**.
+
+If they said yes, run this. It leaves out the serial number on purpose, so don't use `system_profiler SPHardwareDataType`, which shows it.
+
+```bash
+sw_vers; uname -m; sysctl -n machdep.cpu.brand_string hw.model hw.memsize; df -h ~ | tail -1
+system_profiler SPDisplaysDataType | grep -E "Resolution|Main Display|Built-in"; system_profiler SPAudioDataType | grep -E "^ {8}[A-Z].*:$|Input Channels|Default Input"
+sysctl -n sysctl.proc_translated 2>/dev/null; xcode-select -p; which brew claude python3.12; claude --version
+```
+
+Tell them in two or three plain sentences what they have, what that changes, and anything they won't be able to do. Then **adapt the code to it as you build, and write it at the top of `CLAUDE.md`** under "This Mac", with each change you made because of it.
+
+| What you find | What to do |
+|---|---|
+| **macOS 26** | The original runs here now. Check how the icon looks in the Dock, because this version reshapes icons. The menu bar is see-through. |
+| **macOS 14 or 15** | Should work, but the original skipped these, so test each permission as you reach it. |
+| **macOS 13** | The original was built here. `onnxruntime` had to stay at 1.23.2. It uses the older calendar permission (below). |
+| **macOS 12 or older** | Not tested, and some parts may not install. Suggest **System Settings** (or System Preferences) **> Software Update** if their Mac can take a newer one. A backup comes first, and it's their decision. |
+| **Newer than 26** | Check the current Apple and package documentation before each part that touches macOS. |
+| **Calendar permission** | macOS 14 and later: `requestFullAccessToEventsWithCompletion_` and `NSCalendarsFullAccessUsageDescription`. macOS 13: `requestAccessToEntityType_completion_` and `NSCalendarsUsageDescription`. Putting both reasons in `Info.plist` is fine, so an update doesn't break it. |
+| **`arm64`** (M1 or later) | As written. Homebrew is in `/opt/homebrew`. |
+| **`x86_64`** (Intel) | Say plainly that the original was never tried on Intel and answers will be slower. Homebrew is in `/usr/local`. Try a smaller Whisper model, such as `small`, and fewer points in the figure. If `sysctl.proc_translated` says 1, it's really an Apple chip with Terminal running under Rosetta: fix that first. |
+| **8 GB of memory** | Time the speech to text in Stage 1 with a five-second sentence. If it takes more than about 1.5 seconds, try a smaller model and compare its mistakes. |
+| **Under 10 GB free** | Tell them before downloading anything. It needs about 5 GB. |
+| **No microphone** (Mac mini, Mac Studio, Mac Pro) | They need a USB one, a headset or a webcam that has one. Ask what they'll use. |
+| **A small, large or second screen** | Check the layout at their real size. The dashboard is hidden below 1,100 points wide. Ask which screen it should use. |
+
+Never assume a path: ask `brew --prefix`. After a macOS update, run Stage 1 and 2's checks again before changing any code.
+
+## The interview
 
 Ask with clickable choices if you have a tool for that, otherwise short numbered questions. Ask **one group at a time**, at most four questions in each. Put a recommended choice first, and always allow "you choose". Don't ask for anything they'd rather keep private.
 
@@ -92,6 +128,7 @@ This makes `design-preview.html` from the real window and opens it in their brow
 - **Background.** Deep space with a Milky Way (the original), the same but calmer, or plain dark.
 - **Figure.** The four shapes as they are, or changes: denser, softer, slower, bigger.
 - **Layout.** Full screen with the figure alone in the center and text hidden until T is pressed (the original), or a smaller window with the conversation always showing.
+- **In their own words:** what should it feel like when they look at it? A place, a mood, a season, a material? Use the answer, even if it leads away from the eight colors or the four shapes. Offer two or three quick ideas of your own, and show them in the preview before building.
 - Anything they've seen and loved? Take the mood from it, but keep the design original.
 
 **Group 5: What it can do**
@@ -106,6 +143,7 @@ This makes `design-preview.html` from the real window and opens it in their brow
 - Which jobs do they want? Offer: change its notes, show photos, open websites, open apps, text people, open WhatsApp chats with the message typed in, start work on a project folder.
 - If they want email or messages: should saying exactly "send it" send the draft on screen, or should it always take a click? Tell them the risk: a TV or another person could say it while a draft is showing.
 - A morning review? Which parts, in what order? (calendar, email, the one thing that matters most, news or markets, planning the day)
+- **When should it listen?** Only when it hears its name, every time (recommended: the original's owner chose this, after films kept setting it off). Or for a few seconds after each answer too, so they can reply without the name.
 - What must it never do or bring up?
 
 ### Their own email and number
@@ -139,7 +177,7 @@ An original design. Don't copy film artwork or clone an actor's voice.
 - **Layout.** Nothing else on screen except, small in the corners: the state and microphone light at the top left, the clock at the top right. They dim after five seconds without the mouse, but never while recording. No buttons, because the person just talks.
 - **Panels.** See-through, blurred panels float *over* the figure, which never moves for them. One sits in front, two go either side, and three or four go in the corners and are smaller. Text, editable email and message drafts, a numbered list of emails, and websites or photos.
 - **Approval card.** Appears in the middle, dims everything else, and shows exactly what will happen.
-- **Keys.** Space talk or interrupt, P pause, N new conversation, T text, F full screen, Q quit, 1 to 8 color, Esc close panel. D is for the optional dashboard.
+- **Keys.** Space talk or interrupt, S stop talking (so do Esc and a click on the background), P pause, N new conversation, T text, F full screen, Q quit, 1 to 8 color, Esc close panel. D is for the optional dashboard.
 - **App icon.** The thinking knot in front of the stars. `mac_app/icon.py` draws it in violet; recolor it to match their choice.
 
 `window.html` contains all of this, finished. Start from it, and change only what they asked for. It draws at double sharpness, and eases off only if the Mac can't keep up.
@@ -151,10 +189,11 @@ Keep each in its own small file, so any one can be swapped later:
 | File | Job |
 |---|---|
 | `wake.py` | Spots "Jarvis" and "Hey Jarvis" (openWakeWord, then Whisper to be sure). Attached |
+| `interrupt.py` | Hears "Jarvis" or "stop" while it's talking. Attached |
 | `ears.py` | Microphone, noticing when they've finished, speech to text (whisper.cpp) |
 | `brain.py` | Sends the text to Claude Code and gets the answer |
 | `mouth.py`, `online_voice.py`, `pronounce.py` | Speaks it |
-| `screen.py`, `window.html` | The window (pywebview), plus a plain terminal version as a backup |
+| `screen.py`, `window.html` | The window (pywebview) |
 | `panel.py`, `panels.py`, `browser.py` | Reads panels from the reply, tracks them, shows websites |
 | `jobs.py` | Checks and does jobs |
 | `outlook.py`, `mail_list.py`, `sender.py`, `mail_check.py` | Search email, the numbered list and what's done with it, sending, and the check that only lets approved actions through |
@@ -229,22 +268,27 @@ claude -p --output-format json --model sonnet
 
 `wake.py` is attached and finished. It uses openWakeWord's `hey_jarvis_v0.1.onnx`, `melspectrogram.onnx`, `embedding_model.onnx` and `silero_vad.onnx`, kept in `models/wake`. Its models are licensed for non-commercial use. On macOS 13, `onnxruntime` had to stay at 1.23.2.
 
-**How it hears "Jarvis" alone, and ignores films.** The model was made for "Hey Jarvis", and is only a little suspicious of the bare name. So even a faint match makes `wake.py` turn the last two seconds into text on the Mac, twice, and it wakes if the name is there. The first check gets a spelling hint, which helps from across the room but sometimes makes Whisper imagine the name. The second has no hint, and has to agree. Without that second check, film-like dialogue woke the original more than once a minute. It needs this from you:
+**How it hears "Jarvis" alone, and ignores films.** The model was made for "Hey Jarvis", and is only a little suspicious of the bare name. So even a faint match makes `wake.py` turn the last two seconds into text on the Mac, twice, and it wakes if the name is there. The first check gets a spelling hint, which helps from across the room but sometimes makes Whisper imagine the name. The second has no hint, and has to agree. If the second only caught half the name ("Jeremy"), it looks once more a moment later. Without that second check, film-like dialogue woke the original more than once a minute. With it, that was once in 15 minutes, and it heard 32 calls out of 35. Those were computer voices, so test with theirs. It needs this from you:
 - `to_text(chunks, hint=True)`: returns a future of the text, run on the same single thread as the rest of Whisper. Use `audio_ctx=512`, and `initial_prompt="Jarvis. Hey Jarvis."` with the hint or `""` without. Both settings stick from one call to the next, so set them every time, for normal speech too.
-- `is_playing()`: true while another app plays sound. Then it's stricter. `is_playing` in `optional_desktop/mac.py` does this from the Mac's own list of what's keeping it awake, so copy that function even if they don't want the desktop. A separate TV can't be noticed this way.
-- While something is playing, don't listen for a reply without the name, unless it asked a question.
 - After it wakes, `said_since` holds the sound from the name onwards. Start the recording with it, or the first words after the name are lost. Then remove the name from the text.
 
 Its patterns are for "Jarvis". For another name, change `NAME`, `NEAR` and `NOT_IT`. Try it first with a small script that counts ten tries from across the room and prints what it heard when it wasn't sure. That's how to tune it for their voice. Looser settings mean more accidental wakes, so check those with the TV on as well.
 
-- On waking: a short chime ("Ping" works; "Glass" gets mistaken for speech), record, answer, then listen 8 more seconds for a reply without the wake word. Make it 5 if the answer left nothing to reply to.
+- On waking: a short chime ("Ping" works; "Glass" gets mistaken for speech), record, answer, then go back to sleep. One question, one answer.
 - **Deciding they've finished.** Start turning speech into text after 0.3 seconds of quiet. Stop after 0.7 seconds if the text sounds finished, 1.0 if they've been talking for more than 6 seconds, or 1.5 if it sounds unfinished (no full stop, or it ends on a word like "and", "the" or "um"). If they carry on, throw the early text away. This made replies much quicker.
 - Whisper can look at less than its usual 30 seconds (`audio_ctx`), which is faster, but don't go below 1024 for normal speech: it made words up.
 - Ignore sound far quieter than their voice, which is probably the TV.
-- For replies without the wake word, add a note: if this is clearly not meant for you, reply only `IGNORE`, and if they're finished, reply only `END`. Then stay silent. If torn, it should choose `IGNORE`, because they can say its name again.
+- **Only if they chose replies without the name:** listen 8 more seconds after an answer, or 5 if it left nothing to reply to. Add a note for Claude: if this is clearly not meant for you, reply only `IGNORE`, and if they're finished, reply only `END`. Then stay silent. If torn, it should choose `IGNORE`, because they can say its name again.
+- **If they chose the name every time:** say so in `personality.md`, so it asks few questions. Keep the conversation's session, so "Jarvis, what about Friday?" still makes sense.
 - **A sleep word.** "Dismissed", "go to sleep", "sleep", "quiet" or "stop talking" ends the conversation with no answer, alone or after anything else. So do goodbyes and a plain "thanks". Handle these in the app, never through Claude: the original once took "Jarvis, sleep" as a request to turn the Mac's screen off.
-- Interrupting: Space or the wake word while it's speaking. Don't listen for the wake word if the answer itself contains it. Drop the microphone's sound for 0.2 seconds after speaking.
-- By voice: "stop", "never mind", "pause listening", "new conversation". Once it's a real app (Stage 3), add "restart yourself": say so, leave a small helper that waits for this process to end and runs `open` on the app, then quit. "Restart my Mac" must not count.
+- **Stopping it mid-sentence.** `interrupt.py` is attached. The wake word model can't hear anyone over the assistant's own voice, so this takes that voice out of the sound first, then checks the words. At equal loudness it caught 24 of 24, where the wake word alone caught 2 of 18. It needs from you:
+  - `Mouth.played(start, samples)`: what came out of the speakers from that moment (`time.monotonic()`), at 16 kHz, with zeros where there was nothing. Keep the last few pieces played, each with the time it started, and turn them into 16 kHz with `resample_poly`.
+  - Call `start(the answer's text)` before it speaks, then `heard(chunk)` for each chunk while it does. "stop" means go silent and back to sleep. "name" means go silent and listen, starting the recording with `left`, so the first words aren't lost.
+  - It ignores its name or "stop" when the answer itself contains them. Space, S, Escape or a click always work.
+- Drop the microphone's sound for 0.2 seconds after speaking.
+- By voice: "stop", "never mind", "pause listening", "new conversation".
+- **Restarting itself.** Once it's a real app (Stage 3), "restart" says so, leaves a small helper that waits for this process to end and then runs `open` on the app, trying a few times, and quits. **Match loosely:** people say "restart, restart", "I said restart" or "can you restart yourself". The original only knew the exact word, so the rest went to Claude, who said it couldn't. Also give Claude a job for it that needs no click, `[JOB] {"job": "restart"}`. "Restart my Mac" must not count.
+- Say each of these several ways when you test, not just the way you wrote it. Look at what Whisper really wrote, too: "stop" came out as "Stob", and "Jarvis, stop" as "Java store". Accept those when they're all that was said.
 - A lock file, so two copies never answer at once.
 
 **Done when** it wakes 9 times out of 10 from across the room, and rarely by accident with the TV on.
@@ -256,7 +300,7 @@ Its patterns are for "Jarvis". For another name, change `NAME`, `NEAR` and `NOT_
 | Call | Meaning |
 |---|---|
 | `update(seen, known, visible)` | Returns everything to draw (below). `seen` is how many lines it has, `known` the panel ids it has, `visible` the ones that can be seen |
-| `press(key)` | `" "`, `p`, `n` or `q` |
+| `press(key)` | `" "`, `p`, `n`, `q`, or `s` to stop talking |
 | `color(name)` | Save the color. Only accept names in `COLORS` |
 | `full()` | Switch full screen. Not used if they choose the desktop in Stage 8 |
 | `answer(card_id, yes)` | Approve or Cancel |
@@ -290,7 +334,7 @@ Until Stage 5, return `card: null, panels: [], front: ""`.
 - Open in full screen. macOS sometimes ignores the request or bounces back, so check, and retry a few times.
 - Change the assistant's name in the page if they chose another. Default to their color.
 - **Make it a real app** in `~/Applications`, so it has its own icon and its own microphone and calendar permission. `mac_app/launcher.c` runs `jarvis.py` inside itself. Write `mac_app/build.sh` to draw the icon (`icon.py <output.png>`, needs numpy), make the `.icns` with `sips` and `iconutil`, compile with `clang -DAPP_FOLDER="\"…\"" -DSCRIPT="\"jarvis.py\""` against Homebrew's Python framework, write `Info.plist` with the microphone, calendar and Documents reasons (and `NSContactsUsageDescription` and `NSAppleEventsUsageDescription` if they want messages, because macOS closes or refuses an app without them), and sign it with `codesign --sign -`. It runs the code in this folder, so later changes only need a restart. Rebuilding makes macOS ask for permissions again, so avoid it.
-- When it quits, stop the voice and microphone first, then end the process firmly. A last message from the page can otherwise hang.
+- When it quits, stop the voice and microphone first, then end the process firmly with `os._exit(0)`. A last message from the page can otherwise hang, and Whisper's engine crashes if it's put away normally, which macOS shows as "quit unexpectedly". Do the same when they quit from the menu or the Dock.
 
 **Done when** they love how it looks. Expect a few rounds. Ask what feels off, change one thing at a time, and keep what they've said they love.
 
@@ -461,7 +505,7 @@ Ask which matter most, and whether anything should *not* be on screen where othe
 - Always visible, with everything kept clear of them (the original's owner tried both, and chose this)
 - Hidden until the mouse touches the edge, using the Mac's own settings for each
 
-**5. Should the wallpaper match?** macOS tints the menu bar from the wallpaper, so without this there can be a hard line across the top over other apps. It replaces their wallpaper with a still of the assistant's background, and can be undone.
+**5. Should the Mac's own widgets go?** On macOS 14 and later, widgets such as the calendar can sit on the desktop, and show once the assistant is closed. Hide them only if they want: `defaults write com.apple.WindowManager StandardHideWidgets -bool true`. Undo: `defaults delete com.apple.WindowManager StandardHideWidgets`.
 
 **6. When should it be running?**
 - Only when they open it
@@ -478,7 +522,8 @@ Save a git version first, so they can go back. The files are in `optional_deskto
 
 **A. The dashboard** (`dashboard.py`, and `files.py`, which it uses). Change `DATES` and `LISTS` to the notes and headings they chose. It needs `diary.py` to have `Diary().between(start, end)`, returning `[(begins, ends, all_day, title, calendar name)]` with ordinary `datetime`s, without cancelled events, or None if the calendar can't be read. Have it look afresh each time, so changes made on their phone show up. Public holidays are left out.
 - "Hide the dashboard", "show the dashboard" and the D key turn it off and on. It fades away for panels and cards, and slides off the sides while they talk, then comes back 10 seconds after. "Show my dashboard" during a conversation keeps it there: raise `asked` for that.
-- The files bar shows the documents they open most, from the Mac's own Spotlight counts. `KEEP_OFF` leaves out private-looking names. Edit takes files off, and "Keep on bar" on an open file puts one on. The choices are kept in `files_bar.json`.
+- **One bar along the bottom** holds a Files tab, then a tab for each group of quick links. Edit appears when the mouse is on it. Keep it that tidy: the original had two bars and it looked cluttered.
+- The Files tab shows the documents they open most, from the Mac's own Spotlight counts. `KEEP_OFF` leaves out private-looking names. Edit takes files off, and "Keep on bar" on an open file puts one on. The choices are kept in `files_bar.json`.
 - They didn't choose something? Leave out its card, or send null for it (see the table below).
 
 **A2. The extras**, if chosen. `todo.py` and `links.py` need these from `jobs.py`: `JobProblem` (an exception whose text is safe to speak), `save(path, text)` (writes a new copy and swaps it in), `LOOKS_SECRET` (a pattern for card numbers, keys and passwords), `safe_address(url)` (https only, a real host, no sign-in details in it) and `open_with_mac(*what)` (runs `open`). They also need `BRAIN_FOLDER` from `brain.py`.
@@ -486,8 +531,9 @@ Save a git version first, so they can go back. The files are in `optional_deskto
 - **Quick links** (`links.py`). Kept in `9 Links.md`, opened in Chrome. `links.said(words, plain)` takes the words in lower case without punctuation, and `plain`, the function that does that. It handles "open the library" and "add this page to my work links". Filling in from the open page makes macOS ask once if the app may control Chrome. Private windows are never read. If they use another browser, change `CHROME` and `open_link`.
 - **Markets** (`markets.py`). Put their markets in `LIST`. Make one `Markets(get_host, show_chart, open_outside)`, where `get_host` gives the page's own web view, which the prices are laid over. For a big chart, open `markets.panel(symbol)` as a website panel, but lay a `markets.Chart` over it showing `chart_page(symbol)`. By voice: `markets.said` ("show me gold"), `markets.put` ("put Apple on the chart") and `markets.VIEW` ("show me the market list"). **Keep TradingView's logo, and never read the prices or give them to Claude**: their terms don't allow taking the data out. It shows prices only. It doesn't trade, and the assistant doesn't give investment advice.
 
-**B. Behind every window** (`mac.py`). Make the window with `frameless=True, easy_drag=False`, then `mac.Desktop(window, lambda: color).start()`. Take out the old full-screen switching, and leave out the page's `full()` call. The menu bar and Dock stay as they are on the Mac, and `Desktop.room` says how much to keep clear of them. While another app is in use, the first click on the assistant only brings it into use.
+**B. Behind every window** (`mac.py`). Make the window with `frameless=True, easy_drag=False`, then `mac.Desktop(window).start()`. Take out the old full-screen switching, and leave out the page's `full()` call. The menu bar and Dock stay as they are on the Mac, and `Desktop.room` says how much to keep clear of them. While another app is in use, the first click on the assistant only brings it into use.
 - **It never comes to the front by itself, and never hides, moves or minimizes their apps.** The original tried popping up after a few minutes away and on waking the laptop. Its owner hated it.
+- **Closing it brings back their ordinary desktop.** Don't set a picture of the assistant as the wallpaper. The original did, and after quitting it looked like a frozen assistant.
 - If it shows something, or needs a click, while other windows cover it, it says so aloud: "It's behind your windows." `mac.covered()` tells you.
 - **"Send it" is refused while a window covers it**, because they can't have checked the draft.
 - Send `behind: true` while they're using another app. The page then draws less often, to save battery.
@@ -499,11 +545,9 @@ Save a git version first, so they can go back. The files are in `optional_deskto
 - Claude never sees file names. It suggests words to search for, and the app does the looking: `[JOB] {"job": "open_file", "search": "budget"}`, or `"number": "2"`.
 - Apps and scripts are never opened from a search. They're only pointed out in Finder.
 
-**D. Matching wallpaper** (`mac_app/wallpaper.py`), if chosen. It opens the window for about half a minute, with no microphone, and takes a still in each color. It expects `screen.py` to have `PAGE`, `COLORS` and `WindowScreen` with `_color`, `_window`, `_quit`, `state()` and `run(work)`, so adjust one or the other. Undo: `.venv/bin/python mac_app/wallpaper.py off`.
+**D. Always running** (`mac_app/start_at_login.sh`, `keep_running.sh`), if chosen. Both expect the app at `~/Applications/Jarvis.app`, so change that if it has another name. **Quitting has to stick, however they do it**, until they open it again themselves. Call `mac.when_quitting(do)` before the window starts, because Quit in the menu or Dock ends the app at once and skips any code after the window closes. `do(ending)` should create `~/Library/Application Support/Jarvis/quit`, or `ending` in the same folder if the Mac is shutting down. Do the same after a normal close, create `crashed` there if the app fails, and remove all three when it opens. When it restarts itself, create none of them. Force Quit is noticed by the helper. It stops trying after three crashes in ten minutes. For opening at login only, set `KeepAlive` to false and run the app directly. Run it with `zsh mac_app/start_at_login.sh`. Undo: `zsh mac_app/start_at_login.sh off`.
 
-**E. Always running** (`mac_app/start_at_login.sh`, `keep_running.sh`), if chosen. Both expect the app at `~/Applications/Jarvis.app`, so change that if it has another name. **Quitting has to stick, however they do it**, until they open it again themselves. Call `mac.when_quitting(do)` before the window starts, because Quit in the menu or Dock ends the app at once and skips any code after the window closes. `do(ending)` should create `~/Library/Application Support/Jarvis/quit`, or `ending` in the same folder if the Mac is shutting down. Do the same after a normal close, create `crashed` there if the app fails, and remove all three when it opens. When it restarts itself, create none of them. Force Quit is noticed by the helper. It stops trying after three crashes in ten minutes. For opening at login only, set `KeepAlive` to false and run the app directly. Run it with `zsh mac_app/start_at_login.sh`. Undo: `zsh mac_app/start_at_login.sh off`.
-
-**F. Their own desktop files.** Don't touch them unless they ask. If they want them tidied, show exactly what would move where, get a yes, and write an undo script first. If they use the file browser, offer to hide the icons, which changes nothing about the files: `defaults write com.apple.finder CreateDesktop -bool false`, then log out and in. Undo: `defaults delete com.apple.finder CreateDesktop`.
+**E. Their own desktop files.** Don't touch them unless they ask. If they want them tidied, show exactly what would move where, get a yes, and write an undo script first. If they use the file browser, offer to hide the icons, which changes nothing about the files: `defaults write com.apple.finder CreateDesktop -bool false`, then log out and in. Undo: `defaults delete com.apple.finder CreateDesktop`.
 
 ### What the page needs
 
@@ -515,7 +559,7 @@ Without these, the page shows no desktop at all, so nothing needs removing if th
 | `todo` | `todo.look()`, or null for no to-do list. The list card goes too, so send `{left: [], done: []}` if they only want lists from their notes |
 | `links` | `links.look()`, or null for none |
 | `market` | `Markets.look()`, or null for none |
-| `files` | `false` removes the files bar |
+| `files` | `false` removes the Files tab |
 | `asked` | A number. Raise it to bring the dashboard back while talking |
 | `room` | `[top, bottom]` in points to keep clear, such as the camera. From `Desktop.room` |
 | `behind` | true while another app is in use |
@@ -602,30 +646,34 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .top>*{transition:opacity .6s}
 .still .top>*{opacity:.6}
 .still .top>.live{opacity:1}
-/* the dashboard: cards either side of him and his files underneath. They step back for a panel, the
+/* the dashboard: cards either side of the figure, and one bar underneath. They step back for a panel, the
    conversation or a job, and slide away while you talk to him (see aside() below) */
-.dash{position:fixed;top:calc(52px + var(--t,0px));bottom:calc(16px + var(--b,0px));width:min(348px,24vw);display:flex;flex-direction:column;gap:12px;transition:opacity .4s,transform .6s var(--ease)}
+.dash{position:fixed;top:calc(24px + var(--t,0px));bottom:calc(20px + var(--b,0px));width:min(332px,24vw);display:flex;flex-direction:column;gap:14px;transition:opacity .4s,transform .6s var(--ease)}
 #left{left:24px}#right{right:24px}
-#foot{position:fixed;z-index:1;left:50%;bottom:calc(16px + var(--b,0px));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 2*min(348px,24vw) - 88px);display:flex;flex-direction:column;align-items:center;gap:8px;transition:opacity .4s,transform .6s var(--ease)}
-#low,#links{max-width:100%;border-radius:15px}#low{display:flex;gap:4px;padding:5px}
-#links{padding:7px 8px 8px}#links .switch{justify-content:center;background:none;padding:0;flex-wrap:wrap}#links .switch .more{color:var(--c)}#links .switch button[aria-pressed=true]{background:rgba(185,200,240,.18);color:#fff}
-#links .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:7px}#links .chips:empty{display:none}
-#links .chips button{padding:7px 12px;background:rgba(185,200,240,.1);max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#links .chips button:hover{background:rgba(185,200,240,.22)}
-#links form{display:grid;grid-template-columns:1fr 1.5fr .8fr auto;gap:6px;margin-top:9px;width:min(640px,100%)}#links form[hidden]{display:none}
-#links input{min-width:0;height:32px;padding:0 10px;border:1px solid rgba(185,200,240,.16);border-radius:9px;background:rgba(185,200,240,.07);-webkit-appearance:none;appearance:none}#links input::placeholder{color:#8a9ca7}
-#links form button{height:32px;padding:0 13px;background:rgba(185,200,240,.14)}#links form button:hover{background:rgba(185,200,240,.25)}#links .grab{grid-column:1/-1}
+#foot{position:fixed;z-index:1;left:50%;bottom:calc(20px + var(--b,0px));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 2*min(332px,24vw) - 96px);padding:10px 14px 12px;border-radius:18px;transition:opacity .4s,transform .6s var(--ease)}
+#foot .switch{justify-content:center;background:none;padding:0;flex-wrap:wrap}
+#foot .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px}
+#foot .chips button{padding:7px 12px;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#foot .chips button:hover{background:rgba(185,200,240,.15)}
+#foot .chips .more{color:var(--c)}
+#foot.editing .chips button:not(.more)::after{content:"×";margin-left:7px;font-size:15px;color:#ffb3a3}
+/* Edit keeps out of the way until the mouse is on the bar */
+#foot .edit{position:absolute;right:10px;top:10px;padding:5px 10px;color:var(--c);opacity:0;transition:opacity .2s}#foot:hover .edit,#foot .edit:focus-visible,#foot.editing .edit{opacity:1}
+#foot .switch{padding:0 52px}#foot .switch button[aria-pressed=true]{background:rgba(185,200,240,.18);color:#fff}
+#foot form{display:grid;grid-template-columns:1fr 1.5fr .8fr auto;gap:6px;margin-top:9px;width:min(600px,100%)}#foot form[hidden]{display:none}
+#foot input{min-width:0;height:32px;padding:0 10px;border:1px solid rgba(185,200,240,.16);border-radius:9px;background:rgba(185,200,240,.07);-webkit-appearance:none;appearance:none}#foot input::placeholder{color:#8a9ca7}
+#foot form button{height:32px;padding:0 13px;background:rgba(185,200,240,.14)}#foot form button:hover{background:rgba(185,200,240,.25)}#foot .grab{grid-column:1/-1}
 .nodash .dash,.nodash #foot{display:none}
-.dash section[hidden],#foot nav[hidden]{display:none!important}
+.dash section[hidden],#foot[hidden]{display:none!important}
 .showing .dash,.reading .dash,.asking .dash,.showing #foot,.reading #foot,.asking #foot{opacity:0;pointer-events:none}
 .talking .dash,.talking #foot{opacity:0;visibility:hidden;pointer-events:none;transform:translateX(calc(100% + 40px));transition:opacity .45s,transform .6s var(--ease),visibility 0s .6s}
 .talking #left{transform:translateX(calc(-100% - 40px))}
 .talking #foot{transform:translate(-50%,calc(100% + 40px))}
 @media(prefers-reduced-motion:reduce){.talking .dash{transform:none!important}.talking #foot{transform:translateX(-50%)!important}}
 @media(max-width:1099px){.dash,#foot{display:none}}
-@media(min-width:1100px){body:not(.nodash):not(.talking):not(.showing):not(.reading):not(.asking) #under{padding-bottom:calc(172px + var(--b,0px))}}
-.dash section,#low,#links{background:rgba(8,11,22,.66);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(185,200,240,.15);box-shadow:0 10px 34px rgba(0,0,0,.28)}
-.dash section{flex:none;border-radius:18px;padding:14px 16px;overflow:hidden}
-.dash h2{font-size:13px;font-weight:600;color:var(--c);margin-bottom:8px}
+@media(min-width:1100px){body:not(.nodash):not(.talking):not(.showing):not(.reading):not(.asking) #under{padding-bottom:calc(126px + var(--b,0px))}}
+.dash section,#foot{background:rgba(8,11,22,.6);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);border:1px solid rgba(185,200,240,.1)}
+.dash section{flex:none;border-radius:18px;padding:16px 18px;overflow:hidden}
+.dash h2{font-size:14px;font-weight:600;color:#c3d0d8;margin-bottom:10px}
 .dash button,.dash input,.dash select,#foot button,#foot input{font:500 13.5px "Avenir Next",Avenir,sans-serif;color:#e6eef2}
 .dash button,#foot button{min-height:0;background:none;border:0;border-radius:9px;cursor:pointer}
 .dash :focus-visible,#foot :focus-visible{outline:2px solid var(--c);outline-offset:1px}
@@ -634,7 +682,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .dash .row span{display:block;margin-top:1px;font-size:13px;color:#a9bac4}
 .dash .row b:first-child:last-child{font-weight:500}
 #left .coming,#left .day{flex:0 1 auto;min-height:104px;display:flex;flex-direction:column}
-.coming .lines,.day .lines{min-height:0;overflow-y:auto;margin:0 -16px -6px;padding:0 16px}.coming .lines::-webkit-scrollbar,.day .lines::-webkit-scrollbar{width:0}
+.coming .lines,.day .lines{min-height:0;overflow-y:auto;margin:0 -18px -6px;padding:0 18px}.coming .lines::-webkit-scrollbar,.day .lines::-webkit-scrollbar{width:0}
 .coming .row{display:flex;align-items:center;gap:13px}
 .date{flex:none;width:50px;padding:5px 0 6px;border-radius:10px;background:rgba(185,200,240,.1);text-align:center}
 .date b{display:block!important;font-size:19px!important;font-weight:600;line-height:1.1!important;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -662,9 +710,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .pick select{padding-right:28px;background:rgba(185,200,240,.07) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23a9bac4' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 11px center}
 .pick button{height:32px;padding:0 12px;background:rgba(185,200,240,.12)}.pick button:hover{background:rgba(185,200,240,.22)}
 .dash input::placeholder{color:#8a9ca7}
-#right .tasks{flex:1 1 200px;min-height:170px;display:flex;flex-direction:column}
+#right .tasks{flex:0 1 auto;min-height:120px;display:flex;flex-direction:column}
 .tasks .switch{margin-bottom:9px}.tasks .switch button{flex:1;padding:6px 4px}
-.tasks .lines{flex:1;min-height:0;overflow-y:auto;margin:0 -6px;padding:0 6px}
+.tasks .lines{flex:0 1 auto;min-height:0;overflow-y:auto;margin:0 -6px;padding:0 6px}
 .tasks .lines::-webkit-scrollbar{width:0}
 .tasks form{margin-bottom:6px}.tasks form[hidden]{display:none}.tasks form input{width:100%}
 .job{display:flex;align-items:flex-start;gap:10px;padding:9px 0}.job+.job{border-top:1px solid rgba(185,200,240,.09)}
@@ -674,12 +722,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .job input:checked{border-color:var(--c);background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4.5 9.2l3 3 6-6.4' fill='none' stroke='%230a0d18' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/17px}
 .job.done label{color:#93a5b0;text-decoration:line-through}
 .job button{flex:none;padding:0 7px;font-size:16px!important;line-height:20px;color:#a9bac4!important;opacity:0}.job:hover button,.job button:focus-visible{opacity:1}.job button:hover{background:rgba(185,200,240,.16)}
-.none{padding:10px 0;font-size:14px;line-height:1.45;color:#a9bac4}
-#low button{flex:0 1 auto;min-width:0;padding:8px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#low button:hover{background:rgba(185,200,240,.15)}
-#low .more{flex:none;color:var(--c)}
-#low.editing button:not(.more)::after,.chips.editing button::after{content:"×";margin-left:7px;font-size:15px;color:#ffb3a3}
-#big{flex:none;padding:0 0 4px}
+.tasks .none{padding:8px 0 2px;font-size:14px;text-align:left;color:#a9bac4}
+#big{flex:none;padding:30px 0 6px 2px}
 #big b{display:block;margin-left:-4px;font-size:72px;line-height:1;font-weight:300;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 #big span{display:block;margin-top:4px;font-size:17px;color:#b9c8d0}
 #clock{transition:opacity .4s}
@@ -801,14 +845,13 @@ button:focus-visible{outline:2px solid var(--c);outline-offset:2px}
 </head>
 <body>
 <canvas id="gl" role="img" aria-label="Animated cloud of light that changes shape as Jarvis pauses, sleeps, listens, thinks and speaks"></canvas>
-<div class="top"><div id="now"><span>Jarvis: <span id="state" aria-live="polite">Waking up</span></span><span id="mic" role="status">Microphone off</span></div><span id="clock"></span></div>
+<div class="top"><div id="now"><span id="state" aria-live="polite">Waking up</span><span id="mic" role="status">Microphone off</span></div><span id="clock"></span></div>
 <aside class="dash" id="left" aria-label="Today"><div id="big"><b></b><span></span></div></aside><aside class="dash" id="right" aria-label="Markets and lists">
 <section class="market"><header><h2>Markets</h2><div class="switch"><button data-view="list">List</button><button data-view="chart">Chart</button></div></header>
 <div class="pick" hidden><select aria-label="Market on the chart"></select><input type="text" maxlength="12" placeholder="Ticker, such as AAPL" aria-label="Ticker" autocomplete="off" spellcheck="false" hidden><button class="larger">Enlarge</button></div><div class="quotes"></div></section>
 <section class="tasks"><div class="switch"></div><form><input type="text" maxlength="200" placeholder="Add something to do" aria-label="Add something to do" autocomplete="off"></form><div class="lines"></div></section>
-</aside><div id="foot"><nav id="links" aria-label="Quick links"><div class="switch"></div><div class="chips"></div>
+</aside><nav id="foot" aria-label="Files and links"><div class="switch"></div><div class="chips"></div>
 <form hidden><button type="button" class="grab">Fill in from the page I have open in Chrome</button><input class="n" type="text" maxlength="40" placeholder="Name" aria-label="Name" autocomplete="off"><input class="u" type="text" maxlength="2000" placeholder="Address, such as tradingview.com" aria-label="Address" autocomplete="off" spellcheck="false"><input class="g" type="text" maxlength="20" placeholder="Category" aria-label="Category" autocomplete="off"><button>Add</button></form></nav>
-<nav id="low" aria-label="Files you use most"></nav></div>
 <div id="log" tabindex="0" aria-label="Conversation"></div>
 <template id="blank"><section class="panel">
 <header><button class="back" aria-label="Back a page">←</button><button class="next" aria-label="Forward a page">→</button><h2></h2><button class="all-files" hidden>All files</button><button class="older" hidden>Undo change</button><button class="keep" hidden>Keep on bar</button><button class="outside">Open in my browser</button><button class="grow" hidden>Enlarge</button><button class="close" aria-label="Close this panel">Close</button></header>
@@ -1196,7 +1239,7 @@ async function update(){
     const m=$('#mic'); if(m.textContent!==u.note) m.textContent=u.note; m.className=u.mic; m.title=u.mic==='wake'?'Microphone on, not recording':''; $('#now').classList.toggle('live',u.mic==='rec');
     extBands=u.bands; source=u.bands?'app':'sim';
     behind=!!u.behind; const edge=u.room||[0,0]; if(edge.join()!==room.join()){ room=edge; const s=document.documentElement.style; s.setProperty('--t',room[0]+'px'); s.setProperty('--b',room[1]+'px'); }
-    showDash(u.cards||[]); $('.tasks').hidden=!u.todo; $('.market').hidden=!u.market; $('#links').hidden=!u.links; $('#low').hidden=u.files===false;
+    showDash(u.cards||[]); $('.tasks').hidden=!u.todo; $('.market').hidden=!u.market; setBar(u.files!==false,!!u.links);
     if(u.todo) showTodo(u.todo); if(u.links) showLinks(u.links); if(u.market) showMarket(u.market); showCard(u.card); showPanels(u.panels,u.front); if(u.market) placeQuotes();
     for(const [who,words] of u.lines) add(who,words);
     seen+=u.lines.length;
@@ -1359,33 +1402,28 @@ function showDash(list){
   tabs.length=1;
   for(const c of list){
     if(c.side==='tabs') tabs.push(c);
-    else if(c.side==='bottom') drawBar(c);
+    else if(c.side==='bottom'){ files=c.names; drawBar(); }
   }
   drawLeft(); drawTasks();
 }
-// the most-used files. Edit takes them off; "Keep on bar" on an open file puts it on
-let editing=false;
-function drawBar(c){
-  const more=(n,go)=>{ const b=button(n,go); b.className='more'; return b; };
-  $('#low').classList.toggle('editing',editing);
-  $('#low').replaceChildren(...c.names.map((n,i)=>{ const b=button(n,()=>editing?api().off_bar(i,n):api().used_file(i,n)); if(editing) b.title='Take '+n+' off the bar'; return b; }),
-    more('All my files',()=>api().files()),more(editing?'Done':'Edit',()=>{ editing=!editing; drawBar(c); }));
+// the bar: the most-used files, then a tab for each group of quick links. Edit takes things off and adds links
+const FILES='Files'; let hasFiles=true, hasLinks=true, files=[], links=[], linksKey='', group=FILES, editing=false;
+function showLinks(l){ const key=JSON.stringify(l); if(key!==linksKey){ linksKey=key; links=l; drawBar(); } }
+function setBar(f,l){ if(f===hasFiles&&l===hasLinks) return; hasFiles=f; hasLinks=l; if(!l){ links=[]; linksKey=''; } drawBar(); }   // leaves out what wasn't chosen
+function drawBar(){
+  if(!hasFiles&&group===FILES) group=links[0]?.[0]||FILES;
+  const now=links.find(l=>l[0]===group), foot=$('#foot'); if(!now) group=FILES; foot.hidden=!hasFiles&&!hasLinks;
+  const as=(b,c)=>{ b.className=c; return b; }, tab=n=>{ const b=button(n,()=>{ group=n; drawBar(); if(editing) field('g').value=n===FILES?'':n; }); b.setAttribute('aria-pressed',n===group); return b; };
+  foot.classList.toggle('editing',editing);
+  $('#foot .switch').replaceChildren(...(hasFiles?[tab(FILES)]:[]),...links.map(l=>tab(l[0])),as(button(editing?'Done':'Edit',()=>{ editing=!editing; drawBar(); field('g').value=group===FILES?'':group; }),'edit'));
+  $('#foot .chips').replaceChildren(...(now?now[1].map(([n,u])=>{ const b=button(n,()=>api().quick_link(editing?'remove':'open',group,n,u)); b.title=editing?'Delete '+n:u; return b; }):
+    !hasFiles?[]:[...files.map((n,i)=>{ const b=button(n,()=>editing?api().off_bar(i,n):api().used_file(i,n)); if(editing) b.title='Take '+n+' off the bar'; return b; }),as(button('All files',()=>api().files()),'more')]));
+  $('#foot form').hidden=!editing||!hasLinks;
 }
-// quick links, by category. links.py keeps them. Edit deletes them and adds new ones
-let links=[], linksKey='', group='', editLinks=false;
-function showLinks(l){ const key=JSON.stringify(l); if(key!==linksKey){ linksKey=key; links=l; drawLinks(); } }
-function drawLinks(){
-  const now=links.find(l=>l[0]===group)||links[0]; group=now?now[0]:'';
-  const more=button(editLinks?'Done':links.length?'Edit':'Add quick links',()=>{ editLinks=!editLinks; drawLinks(); $('#links .g').value=editLinks?group:''; }); more.className='more';
-  $('#links .switch').replaceChildren(...links.map(l=>{ const b=button(l[0],()=>{ group=l[0]; drawLinks(); if(editLinks) $('#links .g').value=group; }); b.setAttribute('aria-pressed',l===now); return b; }),more);
-  $('#links .chips').classList.toggle('editing',editLinks);
-  $('#links .chips').replaceChildren(...(now?now[1]:[]).map(([n,u])=>{ const b=button(n,()=>api().quick_link(editLinks?'remove':'open',group,n,u)); b.title=editLinks?'Delete '+n:u; return b; }));
-  $('#links form').hidden=!editLinks;
-}
-const field=c=>$('#links .'+c);
-$('#links form').onsubmit=async e=>{ e.preventDefault(); const g=field('g').value.trim()||group;
+const field=c=>$('#foot .'+c);
+$('#foot form').onsubmit=async e=>{ e.preventDefault(); const g=field('g').value.trim()||(group===FILES?'':group);
   if(await api().quick_link('add',g,field('n').value,field('u').value)){ group=links.find(l=>l[0].toLowerCase()===g.toLowerCase())?.[0]||(g?g[0].toUpperCase()+g.slice(1):''); field('n').value=field('u').value=''; linksKey=''; } };
-$('#links .grab').onclick=async e=>{ if(!e.isTrusted) return; const page=await api().quick_link('page'); if(Array.isArray(page)){ [field('n').value,field('u').value]=page; field('g').focus(); } };
+$('#foot .grab').onclick=async e=>{ if(!e.isTrusted) return; const page=await api().quick_link('page'); if(Array.isArray(page)){ [field('n').value,field('u').value]=page; field('g').focus(); } };
 for(const c of 'nug') field(c).onkeydown=e=>{ if(e.key==='Escape') e.target.blur(); };
 // the calendar, with either what's coming up or the day that was clicked underneath
 let picked='';
@@ -1427,7 +1465,7 @@ function drawTasks(){
     box.onchange=()=>api().todo(what,done?'undo':'done');
     const gone=button('×',()=>api().todo(what,'remove')); gone.title='Remove'; gone.setAttribute('aria-label','Remove '+what); j.append(gone); return j; };
   const all=[...todo.left.map(w=>job(w,false)),...todo.done.map(w=>job(w,true))];
-  lines.replaceChildren(...(all.length?all:[named('none','Nothing to do. Type above, or tell Jarvis to add something to your to-do list.')]));
+  lines.replaceChildren(...(all.length?all:[named('none','Nothing to do')]));
 }
 $('.tasks form').onsubmit=async e=>{ e.preventDefault(); const i=$('.tasks form input'), what=i.value.trim(); if(!what) return;
   i.value=''; if(!await api().todo(what,'add')) i.value=what; else setTimeout(()=>$('.tasks .lines').scrollTop=0,120); };
@@ -1487,7 +1525,7 @@ function showPanels(list,inFront){
       if(u.picks!==p.picks){ p.picks=u.picks; p.$('.to').value=u.to; }
       if(picks!==p.offered){ p.offered=picks; const box=p.$('.picks'); box.hidden=!u.choices.length;
         box.replaceChildren(...u.choices.map((c,i)=>{ const b=el('button',c); b.onclick=()=>api().choose(u.id,i); return b; })); }
-      text(p.$('.hint'),u.result||(whats?'Opens WhatsApp with this typed in. You press send there.':'Click the text to change it. Click Send, or say "send it".'));
+      text(p.$('.hint'),u.result||(whats?'Opens WhatsApp with this typed in. You press send there.':'Click the text to change it. Click Send, or say "Jarvis, send it".'));
       text(p.$('.send'),is==='sending'?(whats?'Opening':'Sending'):is==='sent'?'Sent':whats?'Open in WhatsApp':'Send');
       p.$('.send').disabled=busy||is==='unsure'; for(const f of ['.to','.body']) p.$(f).readOnly=busy;
     }
@@ -1517,11 +1555,13 @@ function showCard(c){
 $('#yes').onclick=e=>{ if(e.isTrusted&&e.detail>0&&card) window.pywebview.api.answer(card.id,true); };
 $('#no').onclick=()=>{ if(card) window.pywebview.api.answer(card.id,false); };
 const press=k=>window.pywebview.api.press(k);
+cv.onclick=e=>{ if(e.isTrusted&&now==='speaking') press('s'); };
 addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey) return;
   const k=e.key.toLowerCase(), typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&e.target.type!=='checkbox';
   if(k===' '&&e.target.type==='checkbox') return;   // Space ticks it
   if(k==='escape'&&panels.size){ e.preventDefault(); if(typing) e.target.blur(); else if(big){ big=''; arrange(); } else if(panels.get(front)?.view) panels.get(front).go('back'); else panels.get(front)?.close(); return; }
+  if(k==='escape'&&now==='speaking'){ press('s'); return; }
   if(typing) return;   // you're editing a draft, so keys are just letters
   if(k===' '&&e.target.tagName==='BUTTON') return;   // Space presses the button you've tabbed to
   const c=Object.keys(COLORS)[+k-1]; if(c){ window.pywebview.api.color(c); return; }   // 1 to 8 change the color
@@ -1659,72 +1699,74 @@ from openwakeword.model import Model
 MODELS = Path(__file__).parent / "models" / "wake"
 SAMPLE_RATE = 16000
 CHUNK = 1280        # 80 milliseconds of sound at a time
-THRESHOLD = 0.5     # 0 to 1. Only used if the words can't be checked
 HINT = 0.004        # this sure, and it checks the words first
 CLOSE = 0.02        # this sure, and a near miss such as "Narvis" or "Jabez" counts as the name
-FAINT = 0.02        # this sure, and a short call in a quiet room only needs the first check
-CALL_WORDS = 3      # what counts as short
 CHECK_AFTER = 6     # chunks to wait after it was surest, so the whole name is in
 LONGEST_WAIT = 14   # but never longer than this
 CHECK_CHUNKS = 25   # how much sound to check: two seconds
+AGAIN = 5           # if the second check only heard the start of something like it, look once more after this many chunks
 LEAD = 8            # how much from before the hint to hand over, so the start of the name is in it
 
 # How Whisper spells it, even from across a room: Jarvis, Javis, Jardis, Yarvis.
 # "Jarvis sleep" with no gap comes out as "Java sleep"
 NAME = re.compile(r"\bjar?va\W*s(?:leep|top)\b|\b[jy][aeiou]+r?[vdbw][aeiou]+s\b|\bjar[vdb]\w{1,3}\b", re.IGNORECASE)
-# Near misses, from accents and mumbling: Narvis, Jabbiz, Jalvis, Jamis, Dharvis, Jaa ves
-NEAR = re.compile(r"\b(?:[jydngz]h?|ch|sh)[aeiouáéó]+h?[rlwn]{0,2}[vbdwmf]+[aeiouı]+[szx]+\b|\bjar[vdbmnw]\w{1,3}\b|\bja+h? (?:vis|ves|des|mis)\b", re.IGNORECASE)
+# Near misses, from accents and mumbling: Narvis, Jabbiz, Jalvis, Jamis, Dharvis, Jaa ves, Jaramvis
+NEAR = re.compile(r"\b(?:[jydngz]h?|ch|sh)[aeiouáéó]+h?[rlwn]{0,2}[vbdwmf]+[aeiouı]+[szx]+\b|\bjar[vdbmnw]\w{1,3}\b|\bja+h? (?:vis|ves|des|mis)\b|\bja+r\w{0,3}[vw]\w{0,3}s\b", re.IGNORECASE)
 # Ordinary words that would pass for a near miss
 NOT_IT = re.compile(r"\b(nervous|services?|janice|jami?es'?|jamie'?s|chavez|davis|jealous|jarred|jarrod|jarrett|java'?s|just|names|games)\b", re.IGNORECASE)
+# Other people: Mrs. Jervis, Gervais
+SOMEONE_ELSE = re.compile(r"\b(?:mr|mrs|ms|miss|doctor|dr|detective|officer)\b\W*\w+|\bgervais\b", re.IGNORECASE)
+# What the name sounds like when the check lands halfway through it: Jeremy, Jarl, Java's
+HALF_OF_IT = re.compile(r"\bj[ae]+[rv]\w*", re.IGNORECASE)
 # Only used to tidy up the name in the text once it's awake
 STARTS_LIKE_IT = re.compile(r"\W*(?:(?:hey|a|the)\W+)?(?!(?:yes|yeah|yep|just|john|jason|june|july|january|job|jobs)\b)(?:j\w|y[aeo]|ch[aeo]|d[jh]|gi|zh)\w+", re.IGNORECASE)
 
 
 class WakeWord:
-    def __init__(self, to_text=None, is_playing=lambda: False):
-        """`to_text` starts turning chunks into text in the background (Ears.spot).
-        Without it, only "Hey Jarvis" works. `is_playing` says if a film or music is on (mac.is_playing),
-        and then it's stricter."""
+    def __init__(self, to_text):
+        """`to_text` starts turning chunks into text in the background (Ears.spot)."""
         self._model = Model(
             wakeword_models=[str(MODELS / "hey_jarvis_v0.1.onnx")],
             melspec_model_path=str(MODELS / "melspectrogram.onnx"),
             embedding_model_path=str(MODELS / "embedding_model.onnx"),
             inference_framework="onnx",
         )
-        self._to_text, self._is_playing = to_text, is_playing
-        self.sure = 0.0         # how sure it was about the last sound
-        self.words = ""         # what the last check heard. Only try_wake.py shows it
+        self._to_text = to_text
+        self.words = ""         # what the last check heard. Helps tidy the name out of the question
         self.said_since = []    # after a slower wake: the sound from the name onwards, so no words are lost
         self._relax()
         self._recent = deque(maxlen=CHECK_CHUNKS)
 
     def heard(self, chunk):
         """True if it was just called. `chunk` is 1280 samples of 16-bit sound."""
-        self.sure = float(max(self._model.predict(chunk).values()))
+        sure = float(max(self._model.predict(chunk).values()))
         self._recent.append(chunk)
         if self._since:
             self._since.append(chunk)
-        if not self._to_text:
-            return self.sure >= THRESHOLD
         if self._check:
             if self._check.done():
                 return self._judge(self._check.result())
+        elif self._again:
+            self._again -= 1
+            if not self._again:
+                self._check = self._to_text(list(self._recent), hint=False)
         elif self._due:
             self._waited += 1
             self._due -= 1
-            if self.sure > self._top:       # still getting surer, so the name isn't over yet
-                self._top, self._due = self.sure, CHECK_AFTER
+            if sure > self._top:       # still getting surer, so the name isn't over yet
+                self._top, self._due = sure, CHECK_AFTER
             if not self._due or self._waited >= LONGEST_WAIT:
                 self._checking = list(self._recent)
                 self._check = self._to_text(self._checking)
-        elif self.sure >= HINT:
-            self._top, self._due, self._waited = self.sure, CHECK_AFTER, 0
+        elif sure >= HINT:
+            self._top, self._due, self._waited = sure, CHECK_AFTER, 0
             self._since = list(self._recent)[-LEAD:]
         return False
 
     def _judge(self, words):
         """The first check has a hint, so it catches the name from far away but sometimes imagines it.
-        The second has none, and has to agree. In a quiet room a short call only needs the first."""
+        The second has none, and has to agree."""
+        words = SOMEONE_ELSE.sub(" ", words)
         near = bool(NEAR.search(NOT_IT.sub(" ", words)))
         if not self._heard_as:
             self.words = words
@@ -1732,17 +1774,20 @@ class WakeWord:
                 self._heard_as = words
                 self._check = self._to_text(self._checking, hint=False)
                 return False
-        elif (NAME.search(words) or near or (self._top >= FAINT and NAME.search(self._heard_as)
-                                             and len(words.split()) <= CALL_WORDS and not self._is_playing())):
+        elif NAME.search(words) or near:
             self.said_since = self._since
             self._relax()
             return True
+        elif not self._looked_again and HALF_OF_IT.search(words):
+            self._looked_again, self._check, self._again = True, None, AGAIN
+            return False
         self._relax()
         return False
 
     def _relax(self):
         self._check, self._due, self._since, self._top, self._waited = None, 0, [], 0.0, 0
         self._checking, self._heard_as = [], ""
+        self._again, self._looked_again = 0, False
 
     def forget(self):
         """Clear its short memory, so one "Jarvis" isn't counted twice."""
@@ -1750,6 +1795,111 @@ class WakeWord:
         self._relax()
         self._recent.clear()
         self.said_since = []
+=====END=====
+~~~~
+
+## interrupt.py
+
+~~~~
+=====FILE interrupt.py=====
+"""Interrupt: hears "Jarvis" or "stop" while it's talking, all on this Mac.
+
+Its own voice comes out of the speakers and drowns you out. But it knows exactly what it's playing,
+so that's taken away from what the microphone hears, and the rest is turned into text a couple of
+times a second. It only remembers the last two seconds, in memory, and saves nothing.
+"""
+import re
+import time
+from collections import deque
+
+import numpy as np
+from scipy.linalg import solve_toeplitz
+from scipy.signal import fftconvolve
+
+from wake import CHUNK, NAME, NEAR, NOT_IT, SAMPLE_RATE
+
+WINDOW = 25         # chunks looked at together: two seconds
+EVERY = 5           # look this often, in chunks
+SLACK = 5600        # how far out the timing might be, in samples: about a third of a second
+ECHO = 960          # how long an echo of its voice lasts, in samples
+EARLY = 160         # a little of it can come before the best match
+LEFT_OVER = 0.3     # a little of its voice always gets through, so ignore less than this share
+QUIET = 60          # what's left is only checked if it's louder than this
+STOP = re.compile(r"(please |just |ok |okay )*(stop( (it|talking|speaking|now|that|there))?|be quiet|quiet|shush|hush|shut up|enough|thats enough|"
+                  r"dismissed|go to sleep|sleep|never ?mind|stand down)( now| please| jarvis| thanks| thank you)*")
+
+
+class Interrupter:
+    def __init__(self, to_text, playing):
+        """`to_text` turns chunks into text in the background (Ears.spot). `playing(start, samples)`
+        gives what it played, starting at that time (Mouth.played)."""
+        self._to_text, self._playing = to_text, playing
+        self.start("")
+
+    def start(self, saying):
+        """It's about to say this."""
+        self._recent, self._count, self._check = deque(maxlen=WINDOW), 0, None
+        self._saying = set(plain(saying).split())
+        self.left = []          # the last two seconds, without its voice
+
+    def heard(self, chunk):
+        """"stop" if it was told to stop, "name" if it was called, or None."""
+        self._recent.append(chunk)
+        self._count += 1
+        if self._check:
+            if not self._check.done():
+                return None
+            words, self._check = self._check.result(), None
+            return self.meaning(words)
+        if self._count % EVERY == 0 and len(self._recent) >= 2 * EVERY:
+            sound = np.concatenate(self._recent).astype(float)
+            start = time.monotonic() - len(sound) / SAMPLE_RATE
+            left = without(sound, self._playing(start - SLACK / SAMPLE_RATE, len(sound) + 2 * SLACK))
+            if loudest_moment(left) > max(QUIET, LEFT_OVER * loudest_moment(sound)):
+                left = left.clip(-32000, 32000).astype("int16")
+                self.left = [left[i:i + CHUNK] for i in range(0, len(left), CHUNK)]
+                self._check = self._to_text(self.left, hint=False)
+        return None
+
+    def meaning(self, words):
+        phrases = [plain(p) for p in re.split(r"[.,;:!?…-]+", words)]
+        called = "jarvis" not in self._saying and (NAME.search(words) or NEAR.search(NOT_IT.sub(" ", words)))
+        for phrase in phrases:
+            if STOP.fullmatch(phrase) and not set(phrase.split()) & self._saying:
+                return "stop"
+        return "name" if called else None
+
+
+def without(heard, played):
+    """Take its own voice out of what the microphone heard. `played` starts SLACK samples earlier and ends SLACK later."""
+    if np.abs(played).max() < 1:
+        return heard
+    match = fftconvolve(heard, played[::-1], mode="valid" if len(heard) > len(played) else "full")[len(heard) - 1:len(played)]
+    at = len(played) - len(heard) - int(np.abs(match).argmax())     # where in `played` it lines up
+    at -= ECHO - EARLY
+    played = np.concatenate([np.zeros(ECHO), played, np.zeros(ECHO)])
+    voice = played[at + ECHO:at + ECHO + len(heard) + ECHO - 1]
+    if len(voice) < len(heard) + ECHO - 1:
+        voice = np.pad(voice, (0, len(heard) + ECHO - 1 - len(voice)))
+    size = 2 ** int(np.ceil(np.log2(2 * len(voice))))
+    of_voice = np.fft.rfft(voice, size)
+    alike = np.fft.irfft(np.abs(of_voice) ** 2, size)[:ECHO]
+    lined = np.fft.irfft(np.fft.rfft(np.concatenate([np.zeros(ECHO - 1), heard]), size) * of_voice.conj(), size)[:ECHO]
+    alike[0] *= 1.001
+    alike[0] += 1
+    room = solve_toeplitz(alike, lined)
+    return heard - fftconvolve(voice, room)[ECHO - 1:ECHO - 1 + len(heard)]
+
+
+def loudest_moment(sound):
+    """Average volume of the loudest tenth of a second."""
+    size = SAMPLE_RATE // 10
+    blocks = sound[: len(sound) // size * size].reshape(-1, size)
+    return float(np.sqrt((blocks ** 2).mean(axis=1)).max())
+
+
+def plain(text):
+    return " ".join(re.sub(r"[^a-z ]", "", text.lower()).split())
 =====END=====
 ~~~~
 
@@ -3050,12 +3200,8 @@ He fills the whole screen behind every other window, and never comes in front of
 He never hides, moves or minimizes your apps either: only you do that.
 """
 import os
-import re
-import subprocess
 import time
-from pathlib import Path
 
-WALLPAPERS = Path.home() / "Library" / "Application Support" / "Jarvis" / "wallpaper"     # made by mac_app/wallpaper.py
 BEHIND = -1             # just under every normal window
 _watching = []          # keeps when_quitting's watchers alive
 
@@ -3063,40 +3209,6 @@ _watching = []          # keeps when_quitting's watchers alive
 def on_main(do):
     from PyObjCTools import AppHelper
     AppHelper.callAfter(do)
-
-
-def set_wallpaper(color):
-    """Use the still of Jarvis in this color as the wallpaper, because macOS tints the menu bar from it.
-    Does nothing if there are no stills. The wallpaper you had is remembered the first time."""
-    still, before = WALLPAPERS / f"{color}.jpg", WALLPAPERS / "before.txt"
-    if still.is_file():
-        change_wallpaper(still, before)
-
-
-def old_wallpaper():
-    """Put back the wallpaper from before, and stop matching. Returns False if there isn't one."""
-    before = WALLPAPERS / "before.txt"
-    old = Path(before.read_text()) if before.is_file() else None
-    if not old or not old.exists():
-        return False
-    change_wallpaper(old)
-    for still in WALLPAPERS.glob("*.jpg"):
-        still.unlink()
-    before.unlink()
-    return True
-
-
-def change_wallpaper(picture, before=None):
-    from AppKit import NSScreen, NSWorkspace
-    from Foundation import NSURL
-    macs, screen = NSWorkspace.sharedWorkspace(), NSScreen.screens()[0]
-    now = macs.desktopImageURLForScreen_(screen)
-    now = Path(str(now.path())) if now else None
-    if now == picture:
-        return
-    if before and now and now.parent != WALLPAPERS and not before.exists():
-        before.write_text(str(now))
-    macs.setDesktopImageURL_forScreen_options_error_(NSURL.fileURLWithPath_(str(picture)), screen, {}, None)
 
 
 def covered(share=0):
@@ -3125,25 +3237,6 @@ def when_quitting(do):
         AppKit.NSApplicationWillTerminateNotification, None, None, lambda note: do(time.monotonic() - power_off[0] < 120)))
 
 
-PLAYING = re.compile(r"playing audio|video wake lock|media playback|playing video|audio-playing", re.IGNORECASE)
-SOUND_OUT = re.compile(r'named: "com\.apple\.audio\.(?!.*(?:Microphone|Input)).*context')
-
-
-def is_playing(report=None):
-    """True if another app is playing sound, such as a film. The Mac lists what's keeping it awake, and that's on it."""
-    if report is None:
-        try:
-            report = subprocess.run(["pmset", "-g", "assertions"], capture_output=True, text=True, timeout=2).stdout
-        except (OSError, subprocess.SubprocessError):
-            return False
-    lines = report.split("\n")
-    for line, after in zip(lines, lines[1:] + [""]):
-        owner = re.search(r"Created for PID: (\d+)", after) or re.search(r"pid (\d+)\(", line)
-        if owner and int(owner[1]) != os.getpid() and (PLAYING.search(line) or SOUND_OUT.search(line)):
-            return True
-    return False
-
-
 def dock_height():
     """The Dock's height from its settings, or 0 if it hides itself or sits at the side."""
     from Foundation import NSUserDefaults
@@ -3154,8 +3247,7 @@ def dock_height():
 
 
 class Desktop:
-    def __init__(self, window, color):
-        self.color = color      # gives the color he is now
+    def __init__(self, window):
         self.window, self.in_use, self.room = window, False, [0, 0]
         self._watching = []
         self._bars = [0, 0]     # how much the menu bar and the Dock cover
@@ -3172,15 +3264,12 @@ class Desktop:
             native.setCollectionBehavior_(1 << 0 | 1 << 4 | 1 << 6)   # on every space, stays put, not in window cycling
             native.setLevel_(BEHIND)
             self._fill()
-            set_wallpaper(self.color())
-            mine, macs = NSNotificationCenter.defaultCenter(), AppKit.NSWorkspace.sharedWorkspace().notificationCenter()
-            for center, name, do in (
-                    (mine, AppKit.NSApplicationDidChangeScreenParametersNotification, lambda note: self._fill()),
-                    (mine, AppKit.NSApplicationDidBecomeActiveNotification, lambda note: setattr(self, "in_use", True)),
-                    (mine, AppKit.NSApplicationDidResignActiveNotification, lambda note: self._step_back()),
-                    # each space has its own wallpaper
-                    (macs, AppKit.NSWorkspaceActiveSpaceDidChangeNotification, lambda note: set_wallpaper(self.color()))):
-                self._watching.append((center, center.addObserverForName_object_queue_usingBlock_(name, None, None, do)))
+            center = NSNotificationCenter.defaultCenter()
+            for name, do in (
+                    (AppKit.NSApplicationDidChangeScreenParametersNotification, lambda note: self._fill()),
+                    (AppKit.NSApplicationDidBecomeActiveNotification, lambda note: setattr(self, "in_use", True)),
+                    (AppKit.NSApplicationDidResignActiveNotification, lambda note: self._step_back())):
+                self._watching.append((center.addObserverForName_object_queue_usingBlock_(name, None, None, do)))
             self.in_use = bool(app.isActive())
             native.makeKeyAndOrderFront_(None)
 
@@ -4191,7 +4280,7 @@ def draw(path, size=360):
     kind = path.suffix.lower().lstrip(".")
     url, image = NSURL.fileURLWithPath_(str(path)), None
     if kind == "app":
-        from AppKit import NSBitmapImageRep, NSWorkspace
+        from AppKit import NSWorkspace
         icon = NSWorkspace.sharedWorkspace().iconForFile_(str(path))
         image = icon.CGImageForProposedRect_context_hints_(None, None, None)
         image = smaller(image[0] if isinstance(image, tuple) else image, 144)
@@ -4345,70 +4434,6 @@ class Viewer:
     def close(self):
         self.view.close()                       # stops any sound
         self.view.removeFromSuperview()
-=====END=====
-~~~~
-
-## optional_desktop/mac_app/wallpaper.py
-
-~~~~
-=====FILE optional_desktop/mac_app/wallpaper.py=====
-"""Makes the Mac's wallpaper match Jarvis, so the menu bar does too: macOS tints it from the wallpaper.
-
-Run it again if Jarvis's background changes. Run it with "off" to put your old wallpaper back.
-It opens Jarvis's window for about half a minute, with no microphone, to take a still in each color.
-"""
-import os
-import sys
-import tempfile
-import time
-from pathlib import Path
-
-APP_FOLDER = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(APP_FOLDER))
-import mac
-
-
-def take_stills():
-    import Quartz
-    from Foundation import NSURL
-
-    import screen
-    page = Path(tempfile.mkdtemp()) / "window.html"     # the same page, without any words on it
-    page.write_text(screen.PAGE.read_text().replace("</style>", ".top,.dash,#under{display:none!important}</style>", 1))
-    screen.PAGE = page
-    window = screen.WindowScreen()
-    chosen = window._color
-    window.state("asleep", "off", "")
-    mac.WALLPAPERS.mkdir(parents=True, exist_ok=True)
-
-    def work():
-        time.sleep(3)
-        for color in screen.COLORS:
-            window._color = color
-            time.sleep(2.8)         # the color fades across
-            image = Quartz.CGWindowListCreateImage(
-                Quartz.CGRectNull, Quartz.kCGWindowListOptionIncludingWindow, window._window.native.windowNumber(),
-                Quartz.kCGWindowImageBoundsIgnoreFraming | Quartz.kCGWindowImageBestResolution)
-            out = Quartz.CGImageDestinationCreateWithURL(
-                NSURL.fileURLWithPath_(str(mac.WALLPAPERS / f"{color}.jpg")), "public.jpeg", 1, None)
-            Quartz.CGImageDestinationAddImage(out, image, {Quartz.kCGImageDestinationLossyCompressionQuality: .94})
-            print(color, Quartz.CGImageGetWidth(image), "x", Quartz.CGImageGetHeight(image),
-                  "saved" if Quartz.CGImageDestinationFinalize(out) else "failed", flush=True)
-        window._color = chosen
-        mac.set_wallpaper(chosen)
-        time.sleep(1.5)
-        window._quit.set()
-
-    window.run(work)
-
-
-if __name__ == "__main__":
-    if "off" in sys.argv:
-        print("Your old wallpaper is back." if mac.old_wallpaper() else "There was no old wallpaper to put back.")
-    else:
-        take_stills()
-    sys.stdout.flush()
-    os._exit(0)
 =====END=====
 ~~~~
 
