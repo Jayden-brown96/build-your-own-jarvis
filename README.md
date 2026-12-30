@@ -34,9 +34,10 @@ Once your assistant works, Claude asks if you'd like to turn it into your Mac's 
 ## Good to know
 
 - **Privacy:** your voice is turned into text on your Mac, and recordings aren't kept. The text of what you say, and the notes you give it, go to Claude to be answered. An online voice is optional, and sends the answers to that company.
-- **Email and messages:** it can draft emails, texts and WhatsApp messages. It uses your own accounts and contacts, which you connect on your own Mac. None are in this kit.
-- **Safety:** nothing is sent until you click Send or, if you turn it on, say exactly "send it". WhatsApp only opens with your message typed in, and you press send there. It can't read your texts or pay for anything.
+- **Email:** you choose how much it may do, from nothing to searching, replying, deleting junk and unsubscribing by voice. It's ready for Outlook, through Claude's Microsoft 365 connector. Gmail and others need adapting, which nobody has tested yet.
+- **Texts and WhatsApp:** it can write both for you. It uses your own accounts and contacts, which you connect on your own Mac. None are in this kit.
+- **Safety:** deleting, moving and unsubscribing always need a click, and deleted email goes to Deleted Items. Nothing is sent until you click Send or, if you turn it on, say exactly "send it". WhatsApp only opens with your message typed in, and you press send there. It can't read your texts or pay for anything.
 - **Never paste a password or key into the chat**, and don't put them in its notes.
-- **Early version:** the original works, but this kit is new. Sending email is the least tested part.
+- **Early version:** the original works, but this kit is new. Nobody has built a whole assistant from it yet.
 - The ready-made "Hey Jarvis" wake word is licensed for non-commercial use.
 - This is a personal project. It isn't connected to Marvel, Anthropic or any other company.
