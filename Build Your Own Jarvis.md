@@ -28,7 +28,7 @@ You are building a personal voice assistant for the person you're talking to, on
 
 ### Set up the folder
 
-1. This file ends with attached files between marker lines. **Extract them with this command. Don't retype them.** Don't read the attachments until you need them.
+1. This file ends with attached files between marker lines. **Extract them with this command. Don't retype them.** Don't read the attachments until you need them. The ones in `optional_desktop` are only for Stage 8, if they choose it.
 
 ```bash
 python3 -c "
@@ -73,7 +73,7 @@ Ask with clickable choices if you have a tool for that, otherwise short numbered
 python3 preview.py
 ```
 
-This makes `design-preview.html` from the real window and opens it in their browser. It has buttons for every color and every state, and sample panels. Nothing is installed and no microphone is used. Let them play with it, then ask:
+This makes `design-preview.html` from the real window and opens it in their browser. It has buttons for every color and every state, and sample panels. (The desktop buttons are for Stage 8.) Nothing is installed and no microphone is used. Let them play with it, then ask:
 
 - **Color.** Eight are ready:
 
@@ -110,6 +110,8 @@ Only if they want email or messages. **Nobody's details are in this kit, and the
 - **Email:** they connect their own account to Claude, in Claude's settings under Connectors. They sign in themselves. Never ask for the password. Check that the connector can send as well as read, because not all can.
 - **Email address:** if they want "email myself" to work, ask whether you can put their address in `2 Admin.md` in their Brain folder. Otherwise they type it on the draft.
 
+**One extra to mention, not decide:** once everything works, they can turn it into their Mac's desktop, with their calendar and lists either side. Say you'll ask about it at the end (Stage 8).
+
 **Then summarize** everything in one short page: who it's for, character, voice, look, jobs, the stages you'll build and any costs. Ask for changes. Only start when they approve it.
 
 ---
@@ -130,7 +132,7 @@ An original design. Don't copy film artwork or clone an actor's voice.
 - **Layout.** Nothing else on screen except, small in the corners: the state and microphone light at the top left, the clock at the top right. They dim after five seconds without the mouse, but never while recording. No buttons, because the person just talks.
 - **Panels.** See-through, blurred panels float *over* the figure, which never moves for them. One sits in front, two go either side, and three or four go in the corners and are smaller. Text, editable email and message drafts, and websites or photos.
 - **Approval card.** Appears in the middle, dims everything else, and shows exactly what will happen.
-- **Keys.** Space talk or interrupt, P pause, N new conversation, T text, F full screen, Q quit, 1 to 8 color, Esc close panel.
+- **Keys.** Space talk or interrupt, P pause, N new conversation, T text, F full screen, Q quit, 1 to 8 color, Esc close panel. D is for the optional dashboard.
 - **App icon.** The thinking knot in front of the stars. `mac_app/icon.py` draws it in violet; recolor it to match their choice.
 
 `window.html` contains all of this, finished. Start from it, and change only what they asked for. It draws at double sharpness, and eases off only if the Mac can't keep up.
@@ -238,7 +240,7 @@ openWakeWord's `hey_jarvis_v0.1.onnx`, `melspectrogram.onnx`, `embedding_model.o
 | `update(seen, known, visible)` | Returns everything to draw (below). `seen` is how many lines it has, `known` the panel ids it has, `visible` the ones that can be seen |
 | `press(key)` | `" "`, `p`, `n` or `q` |
 | `color(name)` | Save the color. Only accept names in `COLORS` |
-| `full()` | Switch full screen |
+| `full()` | Switch full screen. Not used if they choose the desktop in Stage 8 |
 | `answer(card_id, yes)` | Approve or Cancel |
 | `edit(id, to, subject, body)`, `copy(id, only_body)`, `email(id)`, `send(id)` | Drafts. `copy` returns true if it worked |
 | `choose(id, n)` | They clicked one of the people or numbers offered for a message |
@@ -343,7 +345,93 @@ Show websites in a **separate** WKWebView with no link to the app's own page, so
 - Test everything together with them, one test at a time.
 - Only one Claude chat should change this folder at a time. Two can overwrite each other.
 - Save a working version in a git repository for this folder, kept on the Mac. Leave out models, backups, session files, briefs and voice samples.
-- Then **stop adding things** for a week. They use it and keep a list, and you work through the list together afterward.
+- Then offer Stage 8. It's their choice, and the assistant is complete without it.
+
+## Stage 8: make it the desktop (optional)
+
+**Only build this if they say yes.** Until now the assistant is a full-screen app. Here it becomes the Mac's desktop: it sits behind every other window, with their day either side of it.
+
+### Ask first
+
+Say in two or three sentences what it is, then run `python3 preview.py` again and have them click **Desktop dashboard** and **Files**. Then ask:
+
+**1. Would you like to build this?**
+- Yes, the whole desktop
+- Just the dashboard, and keep it as a normal full-screen app
+- No, leave it as it is
+
+If no, stop here, tell them they can ask for it any time, and go to "After that". If yes, ask the rest, at most four at a time, with a recommended choice first:
+
+**2. What should be either side of it?** The clock and date, this week's calendar, and up to three lists from their notes. Offer lists that suit their interview, such as key dates, waiting on, next steps, study plan, clients or shopping. Ask which matter most, and whether anything should *not* be on screen where others can see it.
+
+**3. How should files work?**
+- Its own file browser: numbered tiles, search, and previews inside the assistant ("open number 3")
+- Finder and the desktop icons as they are now
+
+**4. What about the menu bar and Dock?**
+- Slide away while they're using the assistant, and come back when the mouse touches the edge
+- Always visible
+
+**5. Should the wallpaper match?** macOS tints the menu bar from the wallpaper, so without this there can be a hard line across the top over other apps. It replaces their wallpaper with a still of the assistant's background, and can be undone.
+
+**6. When should it be running?**
+- Only when they open it
+- Open when they log in
+- Open at login, and reopen by itself if it crashes. Quitting with Q still keeps it closed until they next open the laptop.
+
+**7. Should the look change for this?** For example calmer, darker, smaller, moved to one side to leave room, or different colors.
+
+Sum up the choices, including what will change on their Mac and how to undo each one. **Get a yes before changing anything**, then add the answers to `CLAUDE.md`.
+
+### Build it, one part at a time
+
+Save a git version first, so they can go back. The files are in `optional_desktop`. Move in only what they chose, and leave the rest there. Stop after each part and let them try it.
+
+**A. The dashboard** (`dashboard.py`). Change `LISTS` to the notes and headings they chose. It needs `diary.py` to have `Diary().week(now, days)`, returning `[(start, all_day, title)]` in order, or None if the calendar can't be read. "Hide the dashboard", "show the dashboard" and the D key turn it off and on. It fades away for panels, cards and the conversation.
+
+**B. Behind every window** (`mac.py`). Make the window with `frameless=True, easy_drag=False`, then `mac.Desktop(window, lambda: color).start()`. Take out the old full-screen switching, and leave out the page's `full()` call. If they want the menu bar and Dock always visible, remove the `setPresentationOptions_` line and use the screen's `visibleFrame()` in `_fill`.
+- **It never comes to the front by itself, and never hides, moves or minimizes their apps.** The original tried popping up after a few minutes away and on waking the laptop. Its owner hated it.
+- If it shows something, or needs a click, while other windows cover it, it says so aloud: "It's behind your windows." `mac.covered()` tells you.
+- **"Send it" is refused while a window covers it**, because they can't have checked the draft.
+- Send `behind: true` while they're using another app. The page then draws less often, to save battery.
+- Put its phrases in `jobs.md`, so it can tell people how: "show my files", "go back", "hide the dashboard".
+
+**C. Its own file browser** (`folders.py`, `files.py`, `viewer.py`), if chosen. macOS asks for permission to each folder the first time.
+- A new panel kind, `files`, made by `folders.panel()`. Handle clicks with `folders.go()`. When `folders.viewed()` gives a file, lay `viewer.Viewer` over the panel, exactly as websites are.
+- Looking needs no click. Moving a file or putting it in the Trash always does. Never delete for good, and never empty the Trash.
+- Claude never sees file names. It suggests words to search for, and the app does the looking: `[JOB] {"job": "open_file", "search": "budget"}`, or `"number": "2"`.
+- Apps and scripts are never opened from a search. They're only pointed out in Finder.
+
+**D. Matching wallpaper** (`mac_app/wallpaper.py`), if chosen. It opens the window for about half a minute, with no microphone, and takes a still in each color. It expects `screen.py` to have `PAGE`, `COLORS` and `WindowScreen` with `_color`, `_window`, `_quit`, `state()` and `run(work)`, so adjust one or the other. Undo: `.venv/bin/python mac_app/wallpaper.py off`.
+
+**E. Always running** (`mac_app/start_at_login.sh`, `keep_running.sh`), if chosen. Both expect the app at `~/Applications/Jarvis.app`, so change that if it has another name. When they quit on purpose, have the app create the file `~/Library/Application Support/Jarvis/quit`, or the helper reopens it. It stops trying after three crashes in ten minutes. For opening at login only, set `KeepAlive` to false and run the app directly. Run it with `zsh mac_app/start_at_login.sh`. Undo: `zsh mac_app/start_at_login.sh off`.
+
+**F. Their own desktop files.** Don't touch them unless they ask. If they want them tidied, show exactly what would move where, get a yes, and write an undo script first. If they use the file browser, offer to hide the icons, which changes nothing about the files: `defaults write com.apple.finder CreateDesktop -bool false`, then log out and in. Undo: `defaults delete com.apple.finder CreateDesktop`.
+
+### What the page needs
+
+Without these, the page shows no desktop at all, so nothing needs removing if they said no.
+
+| Added to `update` | Meaning |
+|---|---|
+| `cards` | `[{title, rows: [[when, what]], empty}]` from the dashboard. The first two go on the left. `[]` hides it |
+| `files` | `false` removes the "Show my files" button |
+| `room` | `[top, bottom]` in points to keep clear, such as the camera. From `Desktop.room` |
+| `behind` | true while another app is in use |
+| `turn`, on a `files` panel | From the panel. It changes whenever what's shown does |
+
+| Call | Meaning |
+|---|---|
+| `dashboard()`, `files()` | Show or hide the dashboard, open the desktop files |
+| `look_in(id)` | `folders.look(panel)` |
+| `browse(id, turn, what, value)` | `folders.go(...)`. Ignore it if `turn` is old |
+| `picture(id, turn, number)` | `folders.picture(path)` for one tile |
+
+**Done when** they've used it with their normal apps for a day, windows open in front of it as they should, and they know how to undo it. Save a new git version.
+
+## After that
+
+**Stop adding things for a week.** They use it and keep a list, and you work through the list together afterward.
 
 ---
 
@@ -365,11 +453,11 @@ Claude: extract these with the command near the top.
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:#05080b;color:#dfe9ee;font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-.top{position:fixed;top:18px;left:24px;right:24px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;font-size:14px;color:#9fb2bc}
+.top{position:fixed;top:calc(18px + var(--t,0px));left:24px;right:24px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;font-size:14px;color:#9fb2bc}
 .top>div{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 #state{color:var(--c);font-weight:600}
 #clock{font-variant-numeric:tabular-nums}
-#under{position:fixed;left:0;right:0;bottom:0;padding:0 16px 22px;display:flex;flex-direction:column;align-items:center;gap:14px}
+#under{position:fixed;left:0;right:0;bottom:0;padding:0 16px calc(22px + var(--b,0px));display:flex;flex-direction:column;align-items:center;gap:14px}
 #toast{max-width:560px;font-size:14px;line-height:1.4;text-align:center;color:#ffc9a3;overflow-wrap:anywhere}
 #toast:empty,.reading #toast{display:none}
 #mic{font-weight:500;display:flex;align-items:center;gap:8px;font-size:13px;min-height:28px;color:#9fb2bc}
@@ -378,7 +466,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #mic.wake::before{background:#ffb03b;border-color:#ffb03b}
 #mic.rec{color:#fff;background:#a3201b;border:1px solid #ff6a62;border-radius:14px;padding:0 13px;font-weight:600}
 #mic.rec::before{background:#fff;border-color:#fff}
-#log{position:fixed;top:56px;right:24px;bottom:32px;width:min(380px,calc(100% - 48px));overflow-y:auto;padding:4px 0 4px 20px;border-left:1px solid rgba(160,180,220,.18);font-size:16px;line-height:1.45;-webkit-user-select:text;user-select:text;cursor:text;display:none}
+#log{position:fixed;top:calc(56px + var(--t,0px));right:24px;bottom:calc(32px + var(--b,0px));width:min(380px,calc(100% - 48px));overflow-y:auto;padding:4px 0 4px 20px;border-left:1px solid rgba(160,180,220,.18);font-size:16px;line-height:1.45;-webkit-user-select:text;user-select:text;cursor:text;display:none}
 .reading #log{display:block}
 .reading::after{content:"";position:fixed;z-index:0;top:0;right:0;bottom:0;width:470px;pointer-events:none;background:linear-gradient(to left,rgba(5,7,14,.78) 60%,transparent)}
 @media(max-width:899px){.reading::after{top:40%;width:auto;left:0;background:linear-gradient(to top,rgba(5,7,14,.75) 80%,transparent)}}
@@ -388,9 +476,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #log b{display:block;font-size:13px;font-weight:600;color:#9fb2bc}
 #log .jarvis b{color:var(--c)}
 #log .detail{font-size:13px;color:#ffc9a3}
-#card{width:min(620px,100%);max-height:calc(100vh - 130px);padding:18px;border:1px solid var(--c);border-radius:12px;background:#0d141a;display:flex;flex-direction:column;gap:12px}
+#card{width:min(620px,100%);max-height:calc(100vh - 130px - var(--t,0px) - var(--b,0px));padding:18px;border:1px solid var(--c);border-radius:12px;background:#0d141a;display:flex;flex-direction:column;gap:12px}
 /* while a job is waiting, the card gets the middle of the window */
-.asking #under{top:54px;bottom:0;justify-content:center}
+.asking #under{top:calc(54px + var(--t,0px));bottom:0;justify-content:center}
 .asking #log,.asking #toast{display:none}
 .asking #gl{opacity:.3!important}
 #card[hidden]{display:none}
@@ -405,6 +493,23 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .top>*{transition:opacity .6s}
 .still .top>*{opacity:.6}
 .still .top>.live{opacity:1}
+/* the dashboard: lists either side of him, which step back for a panel, the conversation or a job */
+.dash{position:fixed;top:calc(84px + var(--t,0px));bottom:calc(28px + var(--b,0px));width:min(330px,24vw);display:flex;flex-direction:column;gap:16px;justify-content:center;transition:opacity .4s;overflow:hidden}
+#left{left:28px}#right{right:28px}
+.dash[hidden],.nodash .dash{display:none}
+.showing .dash,.reading .dash,.asking .dash{opacity:0;pointer-events:none}
+@media(max-width:1099px){.dash{display:none}}
+.dash section{background:rgba(9,13,26,.46);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);border:1px solid rgba(185,200,240,.18);border-radius:16px;padding:15px 18px 16px}
+.dash h2{font-size:14px;font-weight:600;color:var(--c);margin-bottom:9px}
+.dash p{font-size:15px;line-height:1.38;color:#e6eef2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.dash p+p{margin-top:10px}
+.dash p span{display:block;font-size:13px;color:#a9bac4}
+#big{padding:0 4px 2px}
+#big b{display:block;font-size:64px;line-height:1;font-weight:300;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+#big span{display:block;margin-top:8px;font-size:18px;color:#b9c8d0}
+#files{align-self:flex-start}
+#clock{transition:opacity .4s}
+@media(min-width:1100px){body:not(.nodash):not(.showing):not(.reading):not(.asking) #clock{opacity:0}}
 /* see-through panels that float over him. slots() decides where each one goes */
 .panel{position:fixed;z-index:1;display:flex;flex-direction:column;background:rgba(9,13,26,.56);-webkit-backdrop-filter:blur(9px) saturate(1.25);backdrop-filter:blur(9px) saturate(1.25);border:1px solid rgba(185,200,240,.24);border-radius:16px;box-shadow:0 18px 60px rgba(0,0,0,.4);opacity:0;transform:scale(.95);transition:left .55s var(--ease),top .55s var(--ease),width .55s var(--ease),height .55s var(--ease),transform .4s var(--ease),opacity .28s,border-color .3s;--ease:cubic-bezier(.2,.8,.2,1)}
 .panel.in{opacity:1;transform:none}
@@ -448,6 +553,36 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .panel footer{display:flex;align-items:center;gap:8px;padding:11px 12px 11px 26px;border-top:1px solid rgba(185,200,240,.15)}
 .panel .hint{flex:1;min-width:0;font-size:13px;line-height:1.35;color:#b4c4cd}
 .panel .send{background:var(--c);border-color:var(--c);color:#05080b;font-weight:600}
+/* files: places on the left, tiles on the right, and the viewer in place of the tiles */
+.files{flex:1;min-height:0;display:flex}
+.places{flex:none;width:148px;padding:14px 10px;display:flex;flex-direction:column;gap:3px;border-right:1px solid rgba(185,200,240,.13);overflow-y:auto}
+.panel .places button{background:none;border-color:transparent;text-align:left;color:#c3d0d8;min-height:36px;padding:0 12px}
+.panel .places button:hover{background:rgba(185,200,240,.08)}
+.panel .places .on{background:rgba(185,200,240,.13);color:#fff}
+.inside{flex:1;min-width:0;display:flex;flex-direction:column}
+.trail{display:flex;align-items:center;gap:2px;padding:10px 16px;min-height:56px}
+.trail div{flex:1;min-width:0;display:flex;align-items:center;overflow:hidden;white-space:nowrap;color:#8fa3b0;font-size:15px}
+.panel .trail div button{background:none;border:0;padding:0 7px;min-height:32px;color:#b9c8d0;font-size:15px;overflow:hidden;text-overflow:ellipsis}
+.panel .trail div button:hover,.panel .trail div button:last-child{color:#fff}
+.trail input{flex:none;width:min(210px,40%);background:rgba(5,8,18,.5);border:1px solid rgba(185,200,240,.2);border-radius:18px;outline:0;color:#f3f7f9;font:inherit;font-size:14px;padding:8px 15px;caret-color:var(--c)}
+.trail input:focus{border-color:var(--c)}
+.trail input::placeholder{color:#93a5af}
+.tiles{flex:1;min-height:0;overflow-y:auto;list-style:none;margin:0;padding:4px 16px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px;align-content:start}
+.tiles li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 8px 11px;border-radius:14px;cursor:pointer;transition:background .2s}
+.tiles li:hover,.tiles li:focus-visible{background:rgba(185,200,240,.1);outline:0}
+.tiles li:focus-visible{box-shadow:inset 0 0 0 2px var(--c)}
+.tiles i{position:absolute;left:9px;top:8px;font-style:normal;font-size:12px;color:#93a5af;font-variant-numeric:tabular-nums}
+.look{width:92px;height:78px;display:grid;place-items:center;margin-bottom:9px}
+.look img{max-width:100%;max-height:100%;border-radius:6px;box-shadow:0 5px 16px rgba(0,0,0,.45);animation:arrive .35s}
+.app .look img{border-radius:0;box-shadow:none;height:72px}
+@keyframes arrive{from{opacity:0}}
+.look svg{width:76px;height:62px;color:var(--c);overflow:visible;filter:drop-shadow(0 0 9px color-mix(in srgb,var(--c) 38%,transparent))}
+.leaf{width:54px;height:68px;border:1.5px solid rgba(185,200,240,.5);border-radius:7px 17px 7px 7px;background:rgba(185,200,240,.07);display:grid;place-items:center;font-size:12px;font-weight:600;color:#d5e0e6;text-transform:uppercase}
+.tiles b{max-width:100%;font-size:14px;line-height:1.28;font-weight:500;color:#eef4f7;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tiles span{margin-top:3px;font-size:12px;line-height:1.3;color:#a9bac4;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.none{grid-column:1/-1;padding:48px 0;text-align:center;color:#b4c4cd;font-size:16px}
+.small .places{display:none}
+.small .tiles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
 .site{flex:1;min-height:0;margin:8px;border-radius:10px;display:grid;place-items:center;color:#b4c4cd;font-size:14px}
 /* in the corners */
 .small header{padding:7px 8px 7px 16px}
@@ -472,11 +607,13 @@ button:focus-visible{outline:2px solid var(--c);outline-offset:2px}
 <body>
 <canvas id="gl" role="img" aria-label="Animated cloud of light that changes shape as Jarvis pauses, sleeps, listens, thinks and speaks"></canvas>
 <div class="top"><div id="now"><span>Jarvis: <span id="state" aria-live="polite">Waking up</span></span><span id="mic" role="status">Microphone off</span></div><span id="clock"></span></div>
+<aside class="dash" id="left" aria-label="Today"><div id="big"><b></b><span></span></div></aside><aside class="dash" id="right" aria-label="Your lists"></aside>
 <div id="log" tabindex="0" aria-label="Conversation"></div>
 <template id="blank"><section class="panel">
-<header><button class="back" aria-label="Back a page">←</button><button class="next" aria-label="Forward a page">→</button><h2></h2><button class="older" hidden>Undo change</button><button class="outside">Open in my browser</button><button class="grow" hidden>Enlarge</button><button class="close" aria-label="Close this panel">Close</button></header>
+<header><button class="back" aria-label="Back a page">←</button><button class="next" aria-label="Forward a page">→</button><h2></h2><button class="all-files" hidden>All files</button><button class="older" hidden>Undo change</button><button class="outside">Open in my browser</button><button class="grow" hidden>Enlarge</button><button class="close" aria-label="Close this panel">Close</button></header>
 <div class="words" tabindex="0"></div>
 <div class="draft"><label><span>To</span><input class="to" autocomplete="off" spellcheck="false" placeholder="Add an address"></label><div class="picks" hidden></div><label><span>Subject</span><input class="subject" autocomplete="off"></label><textarea class="body" aria-label="Message"></textarea></div>
+<div class="files"><nav class="places" aria-label="Places"></nav><div class="inside"><div class="trail"><div></div><input class="find" type="search" placeholder="Find a file" aria-label="Find a file" autocomplete="off" spellcheck="false"></div><ol class="tiles"></ol></div></div>
 <div class="site">Opening the page</div>
 <footer><span class="hint" role="status"></span><button class="copy">Copy</button><button class="mail">Open in email app</button><button class="send">Send</button></footer>
 </section></template>
@@ -503,7 +640,7 @@ const COLORS = {
   'Moonlight':  {a:[.42,.48,.56], b:[1.0,1.0,1.0], g:[.26,.33,.42], css:'#dfe7ef'},
   'Ultraviolet':{a:[.46,.08,1.55], b:[.90,.52,1.50], g:[.50,.12,1.10], css:'#bb86ff'}
 };
-let color='Ice', state='asleep', source='sim', level=0, extBands=null, paused=false;
+let behind=false, color='Ice', state='asleep', source='sim', level=0, extBands=null, paused=false;
 const bands=new Float32Array(32), w=[1,0,0,0], ca=[...COLORS.Ice.a], cb=[...COLORS.Ice.b], cg=[...COLORS.Ice.g];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -762,8 +899,9 @@ function talk(dt){
 let T=0,last=0,count=18000; const shift=[0,0];
 function frame(n){
   requestAnimationFrame(frame);
-  if(paused&&w[0]>.99&&n-last<30) return;   // save battery while he's paused
-  if(!paused) keepUp(n-last);
+  const idle=(paused||(behind&&state==='asleep'))&&w[0]>.99;   // save battery while it's only the background
+  if(idle&&n-last<30) return;
+  if(!idle) keepUp(n-last);
   const dt=Math.min(.05,(n-last)/1000||0); last=n;
   const pace=[.55,1,1.25,1][NAMES.indexOf(state)]*(calm?.25:1)*(paused?0:1); T+=dt*pace; hear(n/1000); talk(dt);
   const e=1-Math.exp(-dt*3.2);
@@ -825,7 +963,7 @@ function reading(on){
   document.body.classList.toggle('reading',on);
   if(on) $('#log').scrollTop=$('#log').scrollHeight;
 }
-const flip=()=>reading(!document.body.classList.contains('reading')), full=()=>window.pywebview.api.full();
+const flip=()=>reading(!document.body.classList.contains('reading')), full=()=>window.pywebview.api.full?.();
 let rest; function awake(){ document.body.classList.remove('still'); clearTimeout(rest); rest=setTimeout(()=>document.body.classList.add('still'),5000); }
 for(const t of ['mousemove','mousedown','keydown']) addEventListener(t,awake); awake();
 function paint(c){
@@ -843,14 +981,15 @@ async function update(){
     paint(u.color);
     const m=$('#mic'); if(m.textContent!==u.note) m.textContent=u.note; m.className=u.mic; $('#now').classList.toggle('live',u.mic==='rec');
     extBands=u.bands; source=u.bands?'app':'sim';
-    showCard(u.card); showPanels(u.panels,u.front);
+    behind=!!u.behind; const edge=u.room||[0,0]; if(edge.join()!==room.join()){ room=edge; const s=document.documentElement.style; s.setProperty('--t',room[0]+'px'); s.setProperty('--b',room[1]+'px'); }
+    showDash(u.cards||[],u.files!==false); showCard(u.card); showPanels(u.panels,u.front);
     for(const [who,words] of u.lines) add(who,words);
     seen+=u.lines.length;
   }finally{ busy=false; }
 }
 // the panels: something to read, a draft to edit, or a website (which browser.py lays over .site)
 const body=document.body, api=()=>window.pywebview.api, panels=new Map();   // in the order they arrived
-let front='', big='', arranged='', ready=0;
+let room=[0,0], cards='', front='', big='', arranged='', ready=0;
 function el(tag,...inside){ const e=document.createElement(tag); e.append(...inside); return e; }
 function link(name,url){   // shows where it really goes, whatever it's called
   let host=url; try{ host=new URL(url).hostname; }catch{}
@@ -886,12 +1025,12 @@ function write(out,text){
   out.scrollTop=0;
 }
 // Where each panel goes: one in front of him, two either side, then into the corners, so he always shows through or between
-function slots(n){
-  const m=24, top=84, W=innerWidth, H=innerHeight-top-28, gap=18;
+function slots(n,roomy){
+  const m=24, top=84+room[0], W=innerWidth, H=innerHeight-top-28-room[1], gap=18;
   if(W<900) return Array(n).fill([12,top,W-24,H+12]);   // a small window only fits one at a time
   const tall=Math.round(H*.86), y=top+(H-tall)/2, half=(H-gap)/2;
   if(!n) return [];
-  if(n===1){ const w=Math.min(820,W*.58); return [[(W-w)/2,y,w,tall]]; }
+  if(n===1){ const w=roomy?Math.min(1160,W*.8):Math.min(820,W*.58); return [[(W-w)/2,y,w,tall]]; }
   const w=n===2?Math.min(720,W*.4):Math.min(600,W*.355), right=W-m-w;
   if(n===2) return [[m,y,w,tall],[right,y,w,tall]];
   const left=[[m,top,w,half],[m,top+half+gap,w,half]];
@@ -901,10 +1040,10 @@ function arrange(){
   const all=[...panels.values()], n=all.length, narrow=innerWidth<900;
   if(!panels.has(big)||n<2||narrow) big='';
   body.classList.toggle('enlarged',!!big);
-  const key=[n,innerWidth,innerHeight,big,narrow&&front,[...panels.keys()]].join(); if(key===arranged) return; arranged=key;
+  const key=[n,innerWidth,innerHeight,room,big,narrow&&front,[...panels.keys()]].join(); if(key===arranged) return; arranged=key;
   const moved=performance.now(); ready=moved+700;   // so a click can't land on a button that has just slid under the mouse
-  slots(n).forEach((s,i)=>{
-    const p=all[i], one=p.id===big, [x,y,w,h]=(one?slots(1)[0]:s).map(Math.round);
+  slots(n,all[0]?.kind==='files').forEach((s,i)=>{
+    const p=all[i], one=p.id===big, [x,y,w,h]=(one?slots(1,p.kind==='files')[0]:s).map(Math.round);
     if(!p.placed) p.node.style.transition='none';
     Object.assign(p.node.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
     p.node.classList.toggle('small',n>2&&!one&&!narrow); p.node.classList.toggle('big',one);
@@ -919,8 +1058,8 @@ function make(id,c){
   const node=$('#blank').content.firstElementChild.cloneNode(true), p={id,kind:c.kind,node,$:s=>node.querySelector(s),box:'null'}, f=['.to','.subject','.body'].map(p.$);
   const chat=c.kind==='message', mail=c.kind==='email', site=c.kind==='site', draft=mail||chat, name=draft?'Copy message':'Copy';
   p.$('h2').textContent=c.title||'Website'; node.setAttribute('aria-label',c.title||'Website');
-  p.$('.words').hidden=c.kind!=='text'; p.$('.draft').hidden=p.$('.send').hidden=!draft; p.$('.mail').hidden=!mail; f[1].parentNode.hidden=chat; if(chat){ p.app=c.app; f[0].placeholder='A name or number'; } p.$('.site').hidden=!site; p.$('footer').hidden=site;
-  for(const b of ['.back','.next','.outside']) p.$(b).hidden=!site;
+  p.$('.words').hidden=c.kind!=='text'; p.$('.draft').hidden=p.$('.send').hidden=!draft; p.$('.mail').hidden=!mail; f[1].parentNode.hidden=chat; if(chat){ p.app=c.app; f[0].placeholder='A name or number'; } p.$('.site').hidden=!site; const box=c.kind==='files'; p.$('.files').hidden=!box; p.$('footer').hidden=site||box; if(box){ browser(p); p.$('.copy').hidden=true; }
+  for(const b of ['.back','.next','.outside']) p.$(b).hidden=!site&&!box;
   p.$('.copy').textContent=name;
   if(c.kind==='text') write(p.$('.words'),c.body);
   if(draft) [c.to,c.subject||'',c.body].forEach((v,i)=>f[i].value=v);
@@ -928,15 +1067,53 @@ function make(id,c){
   for(const e of f) e.oninput=()=>{ clearTimeout(p.saving); p.saving=setTimeout(p.save,150); };
   p.close=async()=>{ await p.save(); api().close_panel(id); };
   node.onmousedown=()=>{ if(front!==id) api().bring_forward(id); };
-  p.$('.close').onclick=p.close;
+  p.$('.close').onclick=p.close; p.$('.all-files').onclick=()=>p.go('back');
   p.$('.grow').onclick=()=>{ big=big===id?'':id; arrange(); };
   p.$('.older').onclick=()=>api().older_panel(id);
-  for(const [b,what] of [['.back','back'],['.next','forward'],['.outside','outside']]) p.$(b).onclick=()=>api().site(id,what);
+  for(const [b,what] of [['.back','back'],['.next','forward'],['.outside','outside']]) p.$(b).onclick=e=>{ if(!box) api().site(id,what); else if(e.isTrusted) p.go({back:p.view?'previous':'back',forward:'next',outside:'outside'}[what]); };
   p.$('.copy').onclick=async()=>{ await p.save(); const ok=await api().copy(id,draft); p.$('.copy').textContent=ok?'Copied':'Couldn\'t copy'; setTimeout(()=>p.$('.copy').textContent=name,1500); };
   p.$('.mail').onclick=async e=>{ if(!e.isTrusted) return; await p.save(); api().email(id); };
   // Only a real mouse click sends, and not one meant for something that was there a moment ago
   p.$('.send').onclick=async e=>{ if(!e.isTrusted||!e.detail||performance.now()<ready||card) return; await p.save(); if(panels.get(id)===p) api().send(id); };
   $('#under').before(node); return p;
+}
+function showDash(list,files){   // the optional desktop's lists. None means no dashboard
+  const key=JSON.stringify([list,files]); if(key===cards) return; cards=key;
+  body.classList.toggle('nodash',!list.length);
+  const made=list.map(c=>el('section',el('h2',c.title),...(c.rows.length?c.rows.map(([when,what])=>el('p',...(when?[el('span',when)]:[]),what)):[el('p',c.empty)])));
+  const show=el('button','Show my files'); show.id='files'; show.onclick=e=>{ if(e.isTrusted) api().files(); show.blur(); };
+  $('#left').replaceChildren($('#big'),...made.slice(0,2),...(files?[show]:[])); $('#right').replaceChildren(...made.slice(2));
+}
+const FOLDER='<svg viewBox="0 0 76 62" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M4 14a6 6 0 0 1 6-6h15l7 7h34a6 6 0 0 1 6 6v5H4z" fill="currentColor" fill-opacity=".1"/><path d="M4 24h68v28a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill="currentColor" fill-opacity=".22"/></svg>';
+const seenPictures=new IntersectionObserver(all=>{ for(const e of all) if(e.isIntersecting){ seenPictures.unobserve(e.target); e.target.load?.(); } },{rootMargin:'150px'});
+function browser(p){
+  p.turn=-1; p.view=null;
+  p.go=(what,value='')=>api().browse(p.id,p.turn,what,value);
+  const find=p.$('.find'); find.oninput=()=>{ clearTimeout(p.finding); p.finding=setTimeout(()=>p.go('search',find.value),350); };
+  p.draw=async()=>{
+    const v=await api().look_in(p.id); if(!v) return;
+    const moved=v.turn!==p.turn; p.turn=v.turn; p.view=v.view; if(!moved) return;
+    text(p.$('h2'),v.view?v.view.name:'Files');
+    p.$('.files').hidden=!!v.view; p.$('.site').hidden=!v.view; text(p.$('.site'),'');
+    p.$('.back').disabled=false; p.$('.next').disabled=false; p.$('.next').hidden=p.$('.outside').hidden=!v.view;
+    p.$('.back').setAttribute('aria-label',v.view?'Previous file':'Go back'); p.$('.next').setAttribute('aria-label','Next file');
+    p.$('.all-files').hidden=!v.view; if(v.view){ text(p.$('.outside'),v.view.opens?'Open in app':'Show in Finder'); return; }
+    if(document.activeElement!==find) find.value=v.query;
+    p.$('.places').replaceChildren(...v.places.map(n=>{ const b=el('button',n); b.classList.toggle('on',!v.query&&(v.place===n||v.trail[0]===n)); b.onclick=()=>p.go('place',n); return b; }));
+    const steps=v.query?[el('span','Results for “'+v.query+'”')]:v.place?[el('span',v.place)]:v.trail.flatMap((n,i)=>{ const b=el('button',n); b.onclick=()=>p.go('trail',i); return i?['›',b]:[b]; });
+    p.$('.trail div').replaceChildren(...steps);
+    const turn=v.turn, tiles=v.tiles.map((t,i)=>{
+      const look=el('div'), row=el('li',el('i',String(i+1)),look,el('b',t.name)); if(t.about) row.append(el('span',t.about));
+      look.className='look'; row.tabIndex=0; row.title=t.name; row.classList.toggle('app',t.app);
+      if(t.folder) look.innerHTML=FOLDER;
+      else { const leaf=el('div',t.app?'':t.type); leaf.className='leaf'; look.append(leaf);
+        row.load=async()=>{ const src=await api().picture(p.id,turn,i); if(src&&p.turn===turn){ const im=new Image(); im.alt=''; im.src=src; look.replaceChildren(im); } }; seenPictures.observe(row); }
+      row.onclick=e=>{ if(e.isTrusted&&performance.now()>=ready&&!card) p.go('open',i); };
+      row.onkeydown=e=>{ if(e.key==='Enter'&&e.isTrusted) p.go('open',i); };
+      return row; });
+    const none=el('li',v.query?'Nothing by that name':'This folder is empty'); none.className='none'; none.style.cursor='default';
+    p.$('.tiles').replaceChildren(...(tiles.length?tiles:[none])); p.$('.tiles').scrollTop=0;
+  };
 }
 const text=(e,words)=>{ if(e.textContent!==words) e.textContent=words; };
 function showPanels(list,inFront){
@@ -965,10 +1142,11 @@ function showPanels(list,inFront){
       text(p.$('.send'),is==='sending'?(whats?'Opening':'Sending'):is==='sent'?'Sent':whats?'Open in WhatsApp':'Send');
       p.$('.send').disabled=busy||is==='unsure'; for(const f of ['.to','.body']) p.$(f).readOnly=busy;
     }
-    if(p.kind!=='site') continue;
+    if(p.kind==='files'&&u.turn!==p.turn) p.draw();
+    if(p.kind!=='site'&&p.kind!=='files') continue;
     const s=u.site; if(s){ p.$('.back').disabled=!s.back; p.$('.next').disabled=!s.forward; if(s.host) text(p.$('.site'),''); if(s.host) text(p.$('h2'),s.host.replace(/^www\./,'')+(s.loading?' (loading)':'')); }
     // tell the app where the website goes. It's hidden while a card needs your click, or while its panel is moving or behind another
-    const r=p.$('.site').getBoundingClientRect(), box=!card&&!p.hiding&&performance.now()>p.landed&&r.width>40?[r.left,r.top,r.width,r.height].map(Math.round):null;
+    const r=p.$('.site').getBoundingClientRect(), box=!card&&!p.hiding&&performance.now()>p.landed&&r.width>40&&(p.kind==='site'||p.view)?[r.left,r.top,r.width,r.height].map(Math.round):null;
     if(JSON.stringify(box)!==p.box){ p.box=JSON.stringify(box); api().place(u.id,box); }
   }
 }
@@ -993,16 +1171,17 @@ const press=k=>window.pywebview.api.press(k);
 addEventListener('keydown',e=>{
   if(e.repeat||e.metaKey||e.ctrlKey||e.altKey) return;
   const k=e.key.toLowerCase(), typing=/^(INPUT|TEXTAREA)$/.test(e.target.tagName);
-  if(k==='escape'&&panels.size){ e.preventDefault(); if(typing) e.target.blur(); else if(big){ big=''; arrange(); } else panels.get(front)?.close(); return; }
+  if(k==='escape'&&panels.size){ e.preventDefault(); if(typing) e.target.blur(); else if(big){ big=''; arrange(); } else if(panels.get(front)?.view) panels.get(front).go('back'); else panels.get(front)?.close(); return; }
   if(typing) return;   // you're editing a draft, so keys are just letters
   if(k===' '&&e.target.tagName==='BUTTON') return;   // Space presses the button you've tabbed to
   const c=Object.keys(COLORS)[+k-1]; if(c){ window.pywebview.api.color(c); return; }   // 1 to 8 change the color
-  if(k==='t') flip(); if(k==='f') full();
+  if(k==='t') flip(); if(k==='f') full(); if(k==='d') api().dashboard?.();
   if([' ','p','n','q'].includes(k)){ e.preventDefault(); press(k); }
 });
 const begin=()=>setInterval(update,40);
 window.pywebview&&window.pywebview.api?begin():addEventListener('pywebviewready',begin,{once:true});
-const tick=()=>$('#clock').textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); tick(); setInterval(tick,5000);
+const tick=()=>{ const n=new Date(), t=n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}); $('#clock').textContent=t;
+  $('#big b').textContent=t.replace(/\s?[AP]M$/i,''); $('#big span').textContent=n.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'}); }; tick(); setInterval(tick,5000);
 
 paint('Ultraviolet'); set('waking');
 if(gl) requestAnimationFrame(frame);
@@ -1035,6 +1214,10 @@ const TEXT={kind:'text',title:'A sample panel',body:'## Today\\n- Finish the fir
 const EMAIL={kind:'email',title:'A sample draft',to:'',subject:'Friday',body:'Hi Sam,\\n\\nCan we move Friday to 3 o\\'clock?\\n\\nThanks'};
 const TEXTING={kind:'message',title:'A sample text',app:'Messages',to:'Alex',body:'Running ten minutes late, sorry!'};
 const CHOICES=['Alex Example, mobile, +1 202 555 0111','Alex Sample, work, +1 202 555 0112'];
+const DASH=[{title:'This week',rows:[['Today, 3:00 PM','Dentist'],['Tomorrow, 9:00 AM','Team call']],empty:''},{title:'Key dates',rows:[['14 Mar','Passport runs out']],empty:''},
+  {title:'Waiting on',rows:[['','Reply from the printer'],['','Refund for the headphones']],empty:''},{title:'Next steps',rows:[['','Finish the first draft'],['','Book the car service']],empty:''}];
+const FILES={kind:'files',title:'Files',body:''}, TILES=[['Photos',1],['Work',1],['Budget.xlsx'],['Holiday plan.pdf'],['Letter.docx'],['Beach.jpg']].map(([name,folder])=>({name,folder:!!folder,app:false,about:folder?'':'2 Mar 2027',type:folder?'':name.split('.')[1]}));
+let desktop=false;
 let state='asleep', color=window.START||'Ultraviolet', card=null, front='', n=0, panels=[];
 const notes={asleep:['wake','Microphone on, only for "Hey Jarvis"'],listening:['rec','Recording 3s. Stops when you do'],
   thinking:['wake','Microphone on, not recording'],speaking:['wake','Space interrupts'],paused:['off','Microphone off']};
@@ -1043,16 +1226,19 @@ const open=content=>{ if(panels.length>3) drop(panels[0].id); front='p'+(++n); p
 const nothing=()=>{};
 window.pywebview={api:{
   update:async()=>{ const [mic,note]=notes[state];
-    return {state,mic,note,color,bands:null,lines:[],card,front,panels:panels.map(p=>({id:p.id,older:false,status:'',result:'',content:p.content,to:p.to||p.content.to,picks:p.picks||0,choices:p.content===TEXTING&&!p.picks?CHOICES:[]}))}; },
+    return {cards:desktop?DASH:[],state,mic,note,color,bands:null,lines:[],card,front,panels:panels.map(p=>({id:p.id,older:false,status:'',result:'',turn:1,content:p.content,to:p.to||p.content.to,picks:p.picks||0,choices:p.content===TEXTING&&!p.picks?CHOICES:[]}))}; },
   color:c=>color=c, answer:()=>card=null, close_panel:drop, bring_forward:id=>front=id,
   full:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen(),
   choose:(id,i)=>{ const p=panels.find(p=>p.id===id); p.to=CHOICES[i].replace(/, \\w+, (.*)/,' <$1>'); p.picks=1; },
+  dashboard:()=>desktop=!desktop, files:()=>open(FILES), picture:async()=>'', browse:nothing,
+  look_in:async()=>({turn:1,places:['Desktop','Documents','Downloads','Pictures','Movies','Music','Apps'],trail:['Desktop'],query:'',place:'',tiles:TILES,view:null}),
   copy:async()=>true, press:nothing, edit:nothing, email:nothing, send:nothing, link:nothing, place:nothing, site:nothing, older_panel:nothing}};
 addEventListener('DOMContentLoaded',()=>{
   const bar=document.createElement('div'); bar.id='try'; document.body.append(bar);
   const add=(name,go)=>{ const b=document.createElement('button'); b.textContent=name; b.onclick=go; bar.append(b); };
   for(const s of Object.keys(notes)) add(s[0].toUpperCase()+s.slice(1),()=>state=s);
   add('Panel',()=>open(TEXT)); add('Email draft',()=>open(EMAIL)); add('Text message',()=>open(TEXTING));
+  add('Desktop dashboard',()=>desktop=!desktop); add('Files',()=>open(FILES));
   add('Approval card',()=>card={id:'c'+(++n),title:'Change your notes?',detail:'In 2 Admin.md\\n\\nAdd:\\n- Renew passport',button:'Approve'});
   const row=document.createElement('div'); row.style.flexBasis='100%'; bar.append(row);
   for(const c of window.JARVIS_COLORS) add(c,()=>color=c);
@@ -1470,6 +1656,699 @@ rows = b"".join(b"\0" + row.tobytes() for row in pixels)
 with open(sys.argv[1], "wb") as file:
     file.write(b"\x89PNG\r\n\x1a\n" + part(b"IHDR", struct.pack(">IIBBBBB", SIZE, SIZE, 8, 6, 0, 0, 0))
                + part(b"IDAT", zlib.compress(rows)) + part(b"IEND", b""))
+=====END=====
+~~~~
+
+## optional_desktop/mac.py
+
+~~~~
+=====FILE optional_desktop/mac.py=====
+"""Mac: makes Jarvis's window your desktop.
+
+He fills the whole screen behind every other window, and never comes in front of one.
+He never hides, moves or minimizes your apps either: only you do that.
+"""
+import os
+from pathlib import Path
+
+WALLPAPERS = Path.home() / "Library" / "Application Support" / "Jarvis" / "wallpaper"     # made by mac_app/wallpaper.py
+BEHIND = -1             # just under every normal window
+HIDE_DOCK, HIDE_MENU_BAR = 1 << 0, 1 << 2       # both only slide away, and only while Jarvis is in use
+
+
+def on_main(do):
+    from PyObjCTools import AppHelper
+    AppHelper.callAfter(do)
+
+
+def set_wallpaper(color):
+    """Use the still of Jarvis in this color as the wallpaper, because macOS tints the menu bar from it.
+    Does nothing if there are no stills. The wallpaper you had is remembered the first time."""
+    still, before = WALLPAPERS / f"{color}.jpg", WALLPAPERS / "before.txt"
+    if still.is_file():
+        change_wallpaper(still, before)
+
+
+def old_wallpaper():
+    """Put back the wallpaper from before, and stop matching. Returns False if there isn't one."""
+    before = WALLPAPERS / "before.txt"
+    old = Path(before.read_text()) if before.is_file() else None
+    if not old or not old.exists():
+        return False
+    change_wallpaper(old)
+    for still in WALLPAPERS.glob("*.jpg"):
+        still.unlink()
+    before.unlink()
+    return True
+
+
+def change_wallpaper(picture, before=None):
+    from AppKit import NSScreen, NSWorkspace
+    from Foundation import NSURL
+    macs, screen = NSWorkspace.sharedWorkspace(), NSScreen.screens()[0]
+    now = macs.desktopImageURLForScreen_(screen)
+    now = Path(str(now.path())) if now else None
+    if now == picture:
+        return
+    if before and now and now.parent != WALLPAPERS and not before.exists():
+        before.write_text(str(now))
+    macs.setDesktopImageURL_forScreen_options_error_(NSURL.fileURLWithPath_(str(picture)), screen, {}, None)
+
+
+def covered(share=0):
+    """True if another app has a window over Jarvis, taking up more than this share of the screen."""
+    import Quartz
+    from AppKit import NSScreen
+    screen = NSScreen.screens()[0].frame().size
+    look = Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements
+    for window in Quartz.CGWindowListCopyWindowInfo(look, Quartz.kCGNullWindowID) or []:
+        wide, high = window["kCGWindowBounds"]["Width"], window["kCGWindowBounds"]["Height"]
+        if (window["kCGWindowLayer"] == 0 and window["kCGWindowOwnerPID"] != os.getpid() and window.get("kCGWindowAlpha", 1) > 0
+                and min(wide, high) > 60 and wide * high > share * screen.width * screen.height):
+            return True
+    return False
+
+
+class Desktop:
+    def __init__(self, window, color):
+        self.color = color      # gives the color he is now
+        self.window, self.in_use, self.room = window, False, [0, 0]
+        self._watching = []
+
+    def start(self):
+        import AppKit
+        from Foundation import NSNotificationCenter
+
+        def go():
+            native, app = self.window.native, AppKit.NSApplication.sharedApplication()
+            native.setStyleMask_(0)             # no title bar or rounded corners
+            native.setHasShadow_(False)
+            native.setMovable_(False)
+            native.setCollectionBehavior_(1 << 0 | 1 << 4 | 1 << 6)   # on every space, stays put, not in window cycling
+            native.setLevel_(BEHIND)
+            app.setPresentationOptions_(HIDE_DOCK | HIDE_MENU_BAR)
+            self._fill()
+            set_wallpaper(self.color())
+            mine, macs = NSNotificationCenter.defaultCenter(), AppKit.NSWorkspace.sharedWorkspace().notificationCenter()
+            for center, name, do in (
+                    (mine, AppKit.NSApplicationDidChangeScreenParametersNotification, lambda note: self._fill()),
+                    (mine, AppKit.NSApplicationDidBecomeActiveNotification, lambda note: setattr(self, "in_use", True)),
+                    (mine, AppKit.NSApplicationDidResignActiveNotification, lambda note: setattr(self, "in_use", False)),
+                    # each space has its own wallpaper
+                    (macs, AppKit.NSWorkspaceActiveSpaceDidChangeNotification, lambda note: set_wallpaper(self.color()))):
+                self._watching.append((center, center.addObserverForName_object_queue_usingBlock_(name, None, None, do)))
+            self.in_use = bool(app.isActive())
+            native.makeKeyAndOrderFront_(None)
+
+        on_main(go)
+
+    def _fill(self):
+        from AppKit import NSScreen
+        screen = NSScreen.screens()[0]
+        self.window.native.setFrame_display_(screen.frame(), True)
+        self.room = [round(screen.safeAreaInsets().top), 0]     # keep words clear of the camera
+=====END=====
+~~~~
+
+## optional_desktop/dashboard.py
+
+~~~~
+=====FILE optional_desktop/dashboard.py=====
+"""Dashboard: gathers what's shown either side of Jarvis when he's your desktop.
+
+It only reads: the next few days from the calendar, and some lists from your notes.
+It needs diary.py to have Diary().week(now, days), which returns [(start, all_day, title)] in order,
+or None if the calendar can't be read.
+"""
+import re
+import threading
+from datetime import datetime
+
+from brain import read_notes
+from diary import Diary
+
+REFRESH_SECONDS = 120
+DAYS = 7
+MOST = 5        # lines on each card
+# Title on screen, note, and the heading in it
+# Change these to match the headings in your own notes. The first goes under the calendar, the rest on the right
+LISTS = [("Key dates", "2 Admin.md", "Coming up"),
+         ("Waiting on", "2 Admin.md", "Waiting on"),
+         ("Next steps", "3 Goals.md", "Next steps")]
+
+
+def section(note, heading):
+    """The lines under a heading, as [(when, what)]. Reads bullets, numbers and two-column tables."""
+    found, inside, table_top = [], False, True
+    for line in note.split("\n"):
+        line = line.strip()
+        if line.startswith("#"):
+            inside = line.lstrip("# ").lower().startswith(heading.lower())
+        elif inside and line.startswith("|"):
+            cells = [tidy(c) for c in line.strip("|").split("|")]
+            if set("".join(cells)) <= set("-: ") or table_top:
+                table_top = False
+            elif len(cells) > 1:
+                found.append((cells[0], cells[1]))
+        elif inside and (item := re.match(r"(?:[-*]|\d+[.)])\s+(.*)", line)):
+            found.append(("", tidy(item[1])))
+    return found
+
+
+def tidy(text):
+    return re.sub(r"\*\*|`", "", text).strip()
+
+
+def calendar(diary, now):
+    """The next events as [(when, what)], or None if the calendar can't be read."""
+    events = diary.week(now, DAYS)
+    if events is None:
+        return None
+    lines = []
+    for begins, all_day, title in events:
+        ahead = (begins.date() - now.date()).days
+        day = "Today" if ahead <= 0 else "Tomorrow" if ahead == 1 else f"{begins:%a} {begins.day} {begins:%b}"
+        clock = "" if all_day else f", {begins.hour % 12 or 12}:{begins:%M %p}"
+        lines.append((day + clock, " ".join(title.split())[:120]))
+    return lines
+
+
+class Dashboard:
+    def __init__(self):
+        self.cards = []
+
+    def start(self, stop):
+        threading.Thread(target=self._watch, args=(stop,), daemon=True).start()
+
+    def _watch(self, stop):
+        diary = Diary()
+        while True:
+            try:
+                self.cards = self.look(diary)
+            except Exception as error:      # the dashboard must never stop Jarvis
+                print(f"Dashboard: {type(error).__name__}: {error}")
+            if stop.wait(REFRESH_SECONDS):
+                return
+
+    def look(self, diary):
+        events, notes = calendar(diary, datetime.now()), read_notes()
+        cards = [{"title": "This week", "rows": (events or [])[:MOST],
+                  "empty": "Nothing in your calendar" if events is not None else "Jarvis isn't allowed to read your calendar"}]
+        for title, note, heading in LISTS:
+            rows = section(notes.get(note, ""), heading)
+            if rows:
+                cards.append({"title": title, "rows": rows[:MOST], "empty": ""})
+        return cards
+=====END=====
+~~~~
+
+## optional_desktop/folders.py
+
+~~~~
+=====FILE optional_desktop/folders.py=====
+"""Folders: Jarvis's own way of looking through files, in place of Finder.
+
+A files panel shows one folder, or the results of a search, as numbered tiles. A file opens
+in a viewer inside the panel. The page only ever sends a tile's number, never a path.
+Nothing here moves, changes or deletes anything.
+"""
+import base64
+import subprocess
+import tempfile
+import threading
+from datetime import datetime
+from pathlib import Path
+
+import files
+
+HOME = Path.home()
+PLACES = {name: HOME / name for name in files.PLACES}
+APPS = "Apps"
+APP_FOLDERS = ["/Applications", "/System/Applications", str(HOME / "Applications")]
+MOST = 400
+PICTURES = {"png", "jpg", "jpeg", "heic", "gif", "tiff", "webp", "bmp"}
+QUICK_LOOK = {"mp4", "mov", "m4v", "doc", "docx", "pages", "xls", "xlsx", "numbers", "ppt", "pptx", "key", "psd", "rtf"}
+_kept, _few = {}, threading.Semaphore(3)
+_loading = threading.Lock()
+
+
+def drawing_tools():
+    """Quartz, with everything draw() uses looked up one at a time. Its first lookups fail if two happen at once."""
+    import Quartz
+    with _loading:
+        for name in ("CGBitmapContextCreate", "CGColorSpaceCreateDeviceRGB", "kCGImageAlphaPremultipliedLast",
+                     "CGContextSetInterpolationQuality", "kCGInterpolationHigh", "CGContextDrawImage", "CGRectMake",
+                     "CGBitmapContextCreateImage", "CGImageSourceCreateWithURL", "CGImageSourceCreateThumbnailAtIndex",
+                     "kCGImageSourceCreateThumbnailFromImageAlways", "kCGImageSourceThumbnailMaxPixelSize",
+                     "kCGImageSourceCreateThumbnailWithTransform", "CGImageDestinationCreateWithData",
+                     "CGImageDestinationAddImage", "CGImageDestinationFinalize"):
+            getattr(Quartz, name)
+    return Quartz
+
+
+def panel(folder=None, query="", found=None, view=None):
+    """A new files panel: a folder, some search results, or one file."""
+    made = {"kind": "files", "title": "Files", "body": "", "private": True, "folder": folder, "query": query,
+            "entries": [], "view": None, "turn": 0}
+    if view is not None:
+        made["title"] = view.name
+        made["folder"] = view.parent
+        fill(made)
+        if view not in made["entries"]:
+            made["entries"].insert(0, view)
+        made["view"] = made["entries"].index(view)
+    else:
+        fill(made, found)
+    return made
+
+
+def fill(panel, found=None):
+    """Read the folder again, or keep the results of a search."""
+    if found is not None:
+        panel["entries"] = list(found)
+    elif panel["query"]:
+        panel["entries"] = files.find(panel["query"], most=60)
+    elif panel["folder"] == APPS:
+        apps = {p.stem: p for place in APP_FOLDERS for p in Path(place).glob("*.app")}
+        panel["entries"] = [apps[name] for name in sorted(apps, key=str.lower)]
+    else:
+        panel["entries"] = inside(panel["folder"])
+    panel["view"] = None
+    changed(panel)
+
+
+def inside(folder):
+    """What's in a folder: folders by name, then files, newest first."""
+    folders, others = [], []
+    for path in folder.iterdir():
+        if path.name.startswith(".") or path.name == "Icon\r":
+            continue
+        try:
+            (folders if is_folder(path) else others).append((path.stat().st_mtime, path))
+        except OSError:
+            continue        # a broken link, say
+    folders.sort(key=lambda f: f[1].name.lower())
+    others.sort(key=lambda f: -f[0])
+    return [path for _, path in folders + others][:MOST]
+
+
+def is_folder(path):
+    """A folder to look inside, not an app or a document that is secretly a folder."""
+    return path.is_dir() and path.suffix.lower() not in files.PACKAGES
+
+
+def changed(panel):
+    panel["turn"] += 1
+    files.shown[:] = panel["entries"]       # so "open number 3" means what's on screen
+
+
+def allowed(folder):
+    return folder == APPS or any(folder == p or p in folder.parents for p in PLACES.values())
+
+
+def look(panel):
+    """Everything the page needs to draw the panel."""
+    folder, view = panel["folder"], panel["view"]
+    trail = []
+    if isinstance(folder, Path) and not panel["query"]:
+        trail = [p.name for p in [*reversed(folder.parents), folder] if allowed(p)]
+    tiles = []
+    for path in panel["entries"]:
+        try:
+            when = datetime.fromtimestamp(path.stat().st_mtime)
+        except OSError:
+            when = None
+        app = path.suffix.lower() == ".app"
+        about = files.where(path) if panel["query"] or not folder else f"{when.day} {when:%b %Y}" if when and not app else ""
+        tiles.append({"name": path.stem if app else path.name, "folder": is_folder(path), "app": app, "about": about,
+                      "type": path.suffix.lstrip(".").lower()[:5]})
+    shown = None
+    if view is not None:
+        path = panel["entries"][view]
+        shown = {"name": path.name, "opens": files.can_open(path)}
+    return {"turn": panel["turn"], "places": [*PLACES, APPS], "trail": trail, "query": panel["query"],
+            "place": APPS if folder == APPS else "", "tiles": tiles, "view": shown}
+
+
+def go(panel, what, value=""):
+    """Something was clicked. Returns a path to open outside Jarvis, or None."""
+    entries, view = panel["entries"], panel["view"]
+    if what == "open" and value in range(len(entries)):
+        path = entries[value]
+        if path.suffix.lower() == ".app":
+            return path
+        if is_folder(path):
+            if allowed(path):
+                panel.update(folder=path, query="")
+                fill(panel)
+        else:
+            panel["view"] = value
+            panel["turn"] += 1
+    elif what == "place" and (value in PLACES or value == APPS):
+        panel.update(folder=PLACES.get(value, APPS), query="")
+        fill(panel)
+    elif what == "trail" and isinstance(panel["folder"], Path):
+        steps = [p for p in [*reversed(panel["folder"].parents), panel["folder"]] if allowed(p)]
+        if value in range(len(steps)):
+            panel.update(folder=steps[value], query="")
+            fill(panel)
+    elif what == "search":
+        panel["query"] = str(value).strip()[:100]
+        panel["folder"] = panel["folder"] or PLACES["Desktop"]
+        fill(panel)
+    elif what == "back":
+        if view is not None:
+            panel["view"] = None
+            changed(panel)
+        elif panel["query"]:
+            panel["query"], panel["folder"] = "", panel["folder"] or PLACES["Desktop"]
+            fill(panel)
+        elif isinstance(panel["folder"], Path) and allowed(panel["folder"].parent):
+            panel["folder"] = panel["folder"].parent
+            fill(panel)
+    elif what in ("next", "previous") and view is not None:
+        step = 1 if what == "next" else -1
+        others = [i for i, p in enumerate(entries) if not is_folder(p)]
+        if view in others:
+            panel["view"] = others[(others.index(view) + step) % len(others)]
+            panel["turn"] += 1
+    elif what == "outside" and view is not None:
+        return entries[view]
+    return None
+
+
+def viewed(panel):
+    """The file showing in the viewer, or None."""
+    return panel["entries"][panel["view"]] if panel.get("view") is not None else None
+
+
+# Small pictures for the tiles
+
+def picture(path):
+    """A small picture of the file as a data address, or "" if there isn't one."""
+    try:
+        key = (str(path), path.stat().st_mtime)
+        if key not in _kept:
+            with _few:
+                made = draw(path)
+            if len(_kept) > 600:
+                _kept.clear()
+            _kept[key] = "data:image/png;base64," + base64.b64encode(made).decode() if made else ""
+        return _kept[key]
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def smaller(image, size):
+    Quartz = drawing_tools()
+    paper = Quartz.CGBitmapContextCreate(None, size, size, 8, 0, Quartz.CGColorSpaceCreateDeviceRGB(),
+                                         Quartz.kCGImageAlphaPremultipliedLast)
+    Quartz.CGContextSetInterpolationQuality(paper, Quartz.kCGInterpolationHigh)
+    Quartz.CGContextDrawImage(paper, Quartz.CGRectMake(0, 0, size, size), image)
+    return Quartz.CGBitmapContextCreateImage(paper)
+
+
+def draw(path, size=360):
+    Quartz = drawing_tools()
+    from Foundation import NSURL, NSMutableData
+    kind = path.suffix.lower().lstrip(".")
+    url, image = NSURL.fileURLWithPath_(str(path)), None
+    if kind == "app":
+        from AppKit import NSBitmapImageRep, NSWorkspace
+        icon = NSWorkspace.sharedWorkspace().iconForFile_(str(path))
+        image = icon.CGImageForProposedRect_context_hints_(None, None, None)
+        image = smaller(image[0] if isinstance(image, tuple) else image, 144)
+    elif kind in PICTURES:
+        source = Quartz.CGImageSourceCreateWithURL(url, None)
+        image = source and Quartz.CGImageSourceCreateThumbnailAtIndex(source, 0, {
+            Quartz.kCGImageSourceCreateThumbnailFromImageAlways: True, Quartz.kCGImageSourceThumbnailMaxPixelSize: size,
+            Quartz.kCGImageSourceCreateThumbnailWithTransform: True})
+    elif kind == "pdf" or kind in QUICK_LOOK:
+        with tempfile.TemporaryDirectory(prefix="jarvis-") as work:
+            subprocess.run(["qlmanage", "-t", "-s", str(size), "-o", work, str(path)], capture_output=True, timeout=12)
+            made = next(Path(work).glob("*.png"), None)
+            return made.read_bytes() if made else b""
+    if not image:
+        return b""
+    data = NSMutableData.data()
+    out = Quartz.CGImageDestinationCreateWithData(data, "public.png", 1, None)
+    Quartz.CGImageDestinationAddImage(out, image, None)
+    return bytes(data) if Quartz.CGImageDestinationFinalize(out) else b""
+=====END=====
+~~~~
+
+## optional_desktop/files.py
+
+~~~~
+=====FILE optional_desktop/files.py=====
+"""Files: finds files and folders by name, and opens them.
+
+It only looks at names, in the everyday folders. It never moves anything.
+Apps and scripts are only pointed out in Finder, never started.
+"""
+import os
+import re
+import unicodedata
+from pathlib import Path
+
+HOME = Path.home()
+PLACES = ["Desktop", "Documents", "Downloads", "Pictures", "Movies", "Music"]
+SKIP = {"node_modules", "__pycache__", "venv", "env", "site-packages", "Jarvis App", "Jarvis Brain", "Library"}
+DEEPEST = 6
+MOST = 12           # how many to list when it isn't sure
+# Things that are safe to open. Anything else is only shown in Finder
+OPENS = set("""pdf doc docx pages odt rtf txt md xls xlsx numbers csv ppt pptx key epub
+               png jpg jpeg heic gif tiff webp bmp psd ai indd mp4 mov m4v avi mkv mp3 wav m4a aac aiff
+               prproj aep drp srt""".split())
+# Folders that are really one document or app
+PACKAGES = {".app", ".photoslibrary", ".pages", ".numbers", ".key", ".fcpbundle", ".rtfd", ".bundle"}
+shown = []          # what's on the files panel now, so "open number 2" works
+SMALL_WORDS = set("my the a an of for to in on file files folder folders document called named please".split())
+
+
+def words_in(text):
+    text = unicodedata.normalize("NFD", text)
+    text = re.sub(r"([a-z])([A-Z])", r"\1 \2", text)        # MyResume -> My Resume
+    return re.findall(r"[a-z0-9]+", "".join(c for c in text if not unicodedata.combining(c)).lower())
+
+
+def everything(places):
+    """Every file and folder as (path, is_folder)."""
+    for place in places:
+        top = str(place)
+        yield Path(top), True
+        for folder, folders, files in os.walk(top):
+            packages = [f for f in folders if Path(f).suffix.lower() in PACKAGES]
+            folders[:] = [f for f in folders if not f.startswith(".") and f not in SKIP and f not in packages]
+            for name in folders:
+                yield Path(folder, name), True
+            for name in files + packages:
+                if not name.startswith("."):
+                    yield Path(folder, name), False
+            if folder.count(os.sep) - top.count(os.sep) >= DEEPEST - 1:
+                folders[:] = []
+
+
+def find(asked, places=None, only_folders=False, most=MOST):
+    """The best matches for some words, best first. Only one if there's no doubt."""
+    wanted = [w for w in words_in(asked) if w not in SMALL_WORDS] or words_in(asked)
+    if not wanted:
+        return []
+    found = []
+    for path, is_folder in everything(places or [HOME / p for p in PLACES]):
+        if only_folders and not is_folder:
+            continue
+        have = words_in(path.stem if not is_folder else path.name)
+        ending = path.suffix.lower().lstrip(".")
+        if not all(any(h.startswith(w) or (len(w) > 3 and w in h) for h in have) or w == ending for w in wanted):
+            continue
+        exact = [w for w in have] == wanted
+        try:
+            changed = path.stat().st_mtime
+        except OSError:
+            continue
+        found.append((not exact, len(have) - len(wanted), -changed, path))
+    found.sort(key=lambda f: f[:3])
+    same = [f for f in found if not f[0]]
+    return [f[3] for f in (same if len(same) == 1 else found)[:most]]
+
+
+def can_open(path):
+    return path.is_dir() and not path.suffix or path.suffix.lower().lstrip(".") in OPENS
+
+
+def where(path):
+    """The folder it's in, in plain words."""
+    try:
+        return " > ".join(path.parent.relative_to(HOME).parts) or "Home"
+    except ValueError:
+        return path.parent.name
+=====END=====
+~~~~
+
+## optional_desktop/viewer.py
+
+~~~~
+=====FILE optional_desktop/viewer.py=====
+"""Viewer: shows one file inside a panel, using the Mac's own Quick Look.
+
+It can't change the file or run it. Everything here must run on the Mac's main thread.
+"""
+from Foundation import NSURL, NSMakeRect
+
+
+class Viewer:
+    def __init__(self, host):
+        """host is the page's own view, which this sits on top of."""
+        from Quartz import QLPreviewView
+        self.host, self.problem = host, ""
+        self.view = QLPreviewView.alloc().initWithFrame_style_(NSMakeRect(0, 0, 10, 10), 0)
+        self.view.setAutostarts_(False)         # videos wait to be played
+        self.view.setWantsLayer_(True)
+        self.view.layer().setCornerRadius_(10)
+        self.view.layer().setMasksToBounds_(True)
+        self.view.setHidden_(True)
+        host.addSubview_(self.view)
+
+    def open(self, path):
+        self.view.setPreviewItem_(NSURL.fileURLWithPath_(path))
+
+    def place(self, box):
+        """Put it at (left, top, width, height) within the window, or hide it if None."""
+        if box:
+            left, top, width, height = box
+            if not self.host.isFlipped():
+                top = self.host.frame().size.height - top - height
+            self.view.setFrame_(NSMakeRect(left, top, width, height))
+            self.view.setHidden_(False)
+        elif not self.view.isHidden():
+            self.view.setHidden_(True)
+            self.host.window().makeFirstResponder_(self.host)   # so the page's keys work again
+
+    def close(self):
+        self.view.close()                       # stops any sound
+        self.view.removeFromSuperview()
+=====END=====
+~~~~
+
+## optional_desktop/mac_app/wallpaper.py
+
+~~~~
+=====FILE optional_desktop/mac_app/wallpaper.py=====
+"""Makes the Mac's wallpaper match Jarvis, so the menu bar does too: macOS tints it from the wallpaper.
+
+Run it again if Jarvis's background changes. Run it with "off" to put your old wallpaper back.
+It opens Jarvis's window for about half a minute, with no microphone, to take a still in each color.
+"""
+import os
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+APP_FOLDER = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(APP_FOLDER))
+import mac
+
+
+def take_stills():
+    import Quartz
+    from Foundation import NSURL
+
+    import screen
+    page = Path(tempfile.mkdtemp()) / "window.html"     # the same page, without any words on it
+    page.write_text(screen.PAGE.read_text().replace("</style>", ".top,.dash,#under{display:none!important}</style>", 1))
+    screen.PAGE = page
+    window = screen.WindowScreen()
+    chosen = window._color
+    window.state("asleep", "off", "")
+    mac.WALLPAPERS.mkdir(parents=True, exist_ok=True)
+
+    def work():
+        time.sleep(3)
+        for color in screen.COLORS:
+            window._color = color
+            time.sleep(2.8)         # the color fades across
+            image = Quartz.CGWindowListCreateImage(
+                Quartz.CGRectNull, Quartz.kCGWindowListOptionIncludingWindow, window._window.native.windowNumber(),
+                Quartz.kCGWindowImageBoundsIgnoreFraming | Quartz.kCGWindowImageBestResolution)
+            out = Quartz.CGImageDestinationCreateWithURL(
+                NSURL.fileURLWithPath_(str(mac.WALLPAPERS / f"{color}.jpg")), "public.jpeg", 1, None)
+            Quartz.CGImageDestinationAddImage(out, image, {Quartz.kCGImageDestinationLossyCompressionQuality: .94})
+            print(color, Quartz.CGImageGetWidth(image), "x", Quartz.CGImageGetHeight(image),
+                  "saved" if Quartz.CGImageDestinationFinalize(out) else "failed", flush=True)
+        window._color = chosen
+        mac.set_wallpaper(chosen)
+        time.sleep(1.5)
+        window._quit.set()
+
+    window.run(work)
+
+
+if __name__ == "__main__":
+    if "off" in sys.argv:
+        print("Your old wallpaper is back." if mac.old_wallpaper() else "There was no old wallpaper to put back.")
+    else:
+        take_stills()
+    sys.stdout.flush()
+    os._exit(0)
+=====END=====
+~~~~
+
+## optional_desktop/mac_app/keep_running.sh
+
+~~~~
+=====FILE optional_desktop/mac_app/keep_running.sh=====
+#!/bin/zsh
+# Keeps Jarvis open. Started at login by start_at_login.sh, which copies it out of Documents.
+# If you quit him with Q, he stays closed until you next open the laptop or log in.
+HOME_FOLDER="${JARVIS_KEEP:-$HOME/Library/Application Support/Jarvis}"
+QUIT="$HOME_FOLDER/quit"            # Jarvis leaves this behind when you quit him
+WAIT="${JARVIS_WAIT:-15}"
+running() { pgrep -qf "Jarvis.app/Contents/MacOS/Jarvis" }
+open_him() { open -g "$HOME/Applications/Jarvis.app" }      # -g: without taking over from the app you're in
+woke() { sysctl -n kern.waketime | sed -E 's/.*{ sec = ([0-9]+).*/\1/' }
+[[ -n "$JARVIS_TEST" ]] && source "$JARVIS_TEST"
+
+mkdir -p "$HOME_FOLDER"; rm -f "$QUIT"
+tries=(); last=$(woke)
+while true; do
+  now=$(date +%s); wake=$(woke)
+  if [[ "$wake" != "$last" ]]; then last=$wake; rm -f "$QUIT"; tries=(); fi       # the laptop was opened
+  if ! running && [[ ! -e "$QUIT" ]]; then
+    recent=(); for t in $tries; do (( now - t < 600 )) && recent+=($t); done; tries=($recent)
+    if (( ${#tries} < 3 )); then tries+=($now); open_him; fi    # after 3 crashes in 10 minutes, wait a while
+  fi
+  sleep $WAIT
+done
+=====END=====
+~~~~
+
+## optional_desktop/mac_app/start_at_login.sh
+
+~~~~
+=====FILE optional_desktop/mac_app/start_at_login.sh=====
+#!/bin/zsh
+# Makes Jarvis open when you log in and keeps him open. Run with "off" to stop that.
+HERE="${0:a:h}"; NAME=local.jarvis.login
+FILE="$HOME/Library/LaunchAgents/$NAME.plist"; KEEP="$HOME/Library/Application Support/Jarvis"
+launchctl bootout "gui/$UID/$NAME" 2>/dev/null
+if [[ "$1" == off ]]; then rm -f "$FILE"; echo "Jarvis won't open or reopen by himself any more. He stays open for now."; exit; fi
+mkdir -p "$KEEP" && cp "$HERE/keep_running.sh" "$KEEP/keep_running.sh" && chmod 700 "$KEEP/keep_running.sh" || exit 1
+cat > "$FILE" <<P
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>$NAME</string>
+<key>ProgramArguments</key><array><string>/bin/zsh</string><string>$KEEP/keep_running.sh</string></array>
+<key>RunAtLoad</key><true/>
+<key>KeepAlive</key><true/>
+<key>ProcessType</key><string>Background</string>
+</dict></plist>
+P
+plutil -lint "$FILE" >/dev/null || exit 1
+for try in 1 2 3; do launchctl bootstrap "gui/$UID" "$FILE" 2>/dev/null && break; sleep 1; done
+launchctl print "gui/$UID/$NAME" >/dev/null 2>&1 && echo "Jarvis will open when you log in, and stay open." || { echo "That didn't work: the helper wouldn't start."; exit 1; }
 =====END=====
 ~~~~
 

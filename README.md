@@ -25,6 +25,12 @@ Claude asks about you first, then shows you a design preview with eight color sc
 
 ![Jarvis thinking, in violet, with two panels open](images/panels.jpg)
 
+## Optional: make it your desktop
+
+Once your assistant works, Claude asks if you'd like to turn it into your Mac's desktop. It sits behind your other windows, with your calendar and lists either side and its own file browser. You choose what's on it, and every part can be undone. If you'd rather not, just say no.
+
+![Jarvis as the desktop, with sample lists either side](images/desktop.jpg)
+
 ## Good to know
 
 - **Privacy:** your voice is turned into text on your Mac, and recordings aren't kept. The text of what you say, and the notes you give it, go to Claude to be answered. An online voice is optional, and sends the answers to that company.
